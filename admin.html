@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CM MODS — Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cyan:#00f5ff;--pink:#ff00ff;--green:#00ff88;--yellow:#ffe500;--red:#ff3355;--orange:#ff8800;--bg:#030609;--bg2:#080d14;--bg3:#0c1320;--border:rgba(0,245,255,0.12);--text:#dff4ff;--muted:#3d6070;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);font-family:'Rajdhani',sans-serif;color:var(--text);min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,245,255,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,255,0.02) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0;}
+
+.login-screen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;}
+.login-box{background:var(--bg2);border:1px solid rgba(0,245,255,0.25);padding:3rem;max-width:380px;width:100%;text-align:center;box-shadow:0 0 80px rgba(0,245,255,0.08);}
+.login-logo{font-family:'Orbitron',monospace;font-size:1.5rem;font-weight:900;color:var(--cyan);text-shadow:0 0 20px var(--cyan);letter-spacing:3px;margin-bottom:4px;}
+.login-logo em{color:var(--pink);font-style:normal;}
+.login-sub{font-size:0.7rem;letter-spacing:3px;color:var(--pink);margin-bottom:2rem;}
+.login-input{width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.2);color:var(--text);padding:12px;font-family:'Rajdhani',sans-serif;font-size:1rem;outline:none;text-align:center;letter-spacing:3px;margin-bottom:1rem;transition:border-color 0.3s;}
+.login-input:focus{border-color:var(--cyan);}
+.login-btn{width:100%;background:var(--cyan);border:none;color:#000;padding:13px;font-family:'Orbitron',monospace;font-size:0.82rem;font-weight:700;letter-spacing:3px;cursor:pointer;transition:all 0.3s;}
+.login-btn:hover{box-shadow:0 0 28px rgba(0,245,255,0.6);}
+.login-err{color:var(--red);font-size:0.78rem;letter-spacing:2px;margin-top:0.5rem;display:none;}
+
+.layout{display:flex;min-height:100vh;position:relative;z-index:1;}
+.sidebar{width:230px;background:var(--bg2);border-right:1px solid var(--border);position:fixed;top:0;left:0;bottom:0;overflow-y:auto;display:flex;flex-direction:column;}
+.sb-logo{font-family:'Orbitron',monospace;font-size:0.95rem;font-weight:900;color:var(--cyan);text-shadow:0 0 14px var(--cyan);padding:1.3rem 1.5rem;border-bottom:1px solid var(--border);letter-spacing:3px;}
+.sb-logo em{color:var(--pink);font-style:normal;}
+.sb-logo small{display:block;font-size:0.58rem;letter-spacing:4px;color:var(--pink);margin-top:3px;}
+.nav-sec{padding:1.2rem 1.2rem 0.3rem;font-size:0.6rem;letter-spacing:3px;color:var(--muted);text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 1.5rem;cursor:pointer;color:var(--muted);font-size:0.88rem;font-weight:600;letter-spacing:1px;border-left:3px solid transparent;transition:all 0.25s;}
+.nav-item:hover{color:var(--cyan);background:rgba(0,245,255,0.03);}
+.nav-item.active{color:var(--cyan);border-left-color:var(--cyan);background:rgba(0,245,255,0.05);}
+.nb{margin-left:auto;background:var(--pink);color:#fff;border-radius:50%;min-width:17px;height:17px;padding:0 3px;font-size:0.6rem;font-family:'Orbitron',monospace;display:flex;align-items:center;justify-content:center;}
+.sb-bottom{margin-top:auto;padding:1rem;}
+.logout-btn{width:100%;background:transparent;border:1px solid var(--red);color:var(--red);padding:9px;font-family:'Orbitron',monospace;font-size:0.68rem;letter-spacing:2px;cursor:pointer;transition:all 0.3s;}
+.logout-btn:hover{background:var(--red);color:#fff;}
+
+.main{margin-left:230px;padding:2rem;flex:1;}
+.panel{display:none;animation:fadeUp 0.3s ease;}
+.panel.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.ph{margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border);}
+.pt{font-family:'Orbitron',monospace;font-size:1.1rem;font-weight:900;color:var(--cyan);letter-spacing:3px;}
+.ps{color:var(--muted);font-size:0.8rem;letter-spacing:1px;margin-top:3px;}
+
+.stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:1rem;margin-bottom:1.5rem;}
+.sc{background:var(--bg2);border:1px solid var(--border);padding:1.3rem;position:relative;}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.sc.c::before{background:var(--cyan);box-shadow:0 0 8px var(--cyan);}
+.sc.p::before{background:var(--pink);box-shadow:0 0 8px var(--pink);}
+.sc.g::before{background:var(--green);box-shadow:0 0 8px var(--green);}
+.sc.y::before{background:var(--yellow);box-shadow:0 0 8px var(--yellow);}
+.sc.o::before{background:var(--orange);box-shadow:0 0 8px var(--orange);}
+.sc-l{font-size:0.65rem;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:5px;}
+.sc-v{font-family:'Orbitron',monospace;font-size:1.7rem;font-weight:700;}
+.sc.c .sc-v{color:var(--cyan);}.sc.p .sc-v{color:var(--pink);}.sc.g .sc-v{color:var(--green);}.sc.y .sc-v{color:var(--yellow);}.sc.o .sc-v{color:var(--orange);}
+
+.tw{background:var(--bg2);border:1px solid var(--border);overflow-x:auto;margin-bottom:1.5rem;}
+.th-bar{padding:0.9rem 1.4rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;}
+.th-label{font-family:'Orbitron',monospace;font-size:0.68rem;letter-spacing:3px;color:var(--cyan);}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:rgba(0,245,255,0.02);}
+th{padding:11px 14px;text-align:left;font-size:0.65rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;white-space:nowrap;}
+td{padding:12px 14px;font-size:0.86rem;border-bottom:1px solid rgba(0,245,255,0.04);}
+tr:hover td{background:rgba(0,245,255,0.015);}
+.sb{font-family:'Orbitron',monospace;font-size:0.56rem;letter-spacing:2px;padding:3px 8px;text-transform:uppercase;white-space:nowrap;}
+.s-pending{background:rgba(255,229,0,0.08);border:1px solid var(--yellow);color:var(--yellow);}
+.s-completed,.s-approved{background:rgba(0,255,136,0.08);border:1px solid var(--green);color:var(--green);}
+.s-rejected{background:rgba(255,51,85,0.08);border:1px solid var(--red);color:var(--red);}
+.s-open{background:rgba(0,245,255,0.08);border:1px solid var(--cyan);color:var(--cyan);}
+.s-closed{background:rgba(61,96,112,0.2);border:1px solid var(--muted);color:var(--muted);}
+.ab{background:none;border:1px solid;padding:4px 10px;font-family:'Orbitron',monospace;font-size:0.56rem;letter-spacing:1px;cursor:pointer;transition:all 0.25s;margin-right:3px;white-space:nowrap;}
+.a-app{border-color:var(--green);color:var(--green);}.a-app:hover{background:var(--green);color:#000;}
+.a-rej{border-color:var(--red);color:var(--red);}.a-rej:hover{background:var(--red);color:#fff;}
+.a-edit{border-color:var(--cyan);color:var(--cyan);}.a-edit:hover{background:var(--cyan);color:#000;}
+.a-del{border-color:var(--red);color:var(--red);}.a-del:hover{background:var(--red);color:#fff;}
+.a-close{border-color:var(--muted);color:var(--muted);}.a-close:hover{background:var(--muted);color:#fff;}
+.a-ban{border-color:var(--orange);color:var(--orange);}.a-ban:hover{background:var(--orange);color:#000;}
+.a-send{border-color:var(--yellow);color:var(--yellow);}.a-send:hover{background:var(--yellow);color:#000;}
+
+.form-card{background:var(--bg2);border:1px solid var(--border);padding:1.8rem;margin-bottom:1.5rem;}
+.fc-title{font-family:'Orbitron',monospace;font-size:0.68rem;letter-spacing:3px;color:var(--pink);margin-bottom:1.3rem;padding-bottom:0.5rem;border-bottom:1px solid rgba(255,0,255,0.15);}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.fg{margin-bottom:0;}.fg.full{grid-column:1/-1;}
+.fg label{display:block;font-size:0.68rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:5px;}
+.fg input,.fg select,.fg textarea{width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:10px 13px;font-family:'Rajdhani',sans-serif;font-size:0.92rem;outline:none;transition:border-color 0.3s;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--cyan);}
+.fg select option{background:var(--bg3);}
+.fg textarea{resize:vertical;min-height:90px;}
+.save-btn{background:linear-gradient(135deg,var(--cyan),rgba(0,245,255,0.65));border:none;color:#000;padding:11px 28px;font-family:'Orbitron',monospace;font-size:0.72rem;font-weight:700;letter-spacing:3px;cursor:pointer;transition:all 0.3s;margin-top:1.3rem;}
+.save-btn:hover{box-shadow:0 0 25px rgba(0,245,255,0.5);}
+.sm-btn{margin-top:0;padding:7px 14px;font-size:0.62rem;}
+
+/* IMAGE UPLOAD */
+.img-upload-box{border:2px dashed rgba(0,245,255,0.25);padding:1.5rem;text-align:center;cursor:pointer;transition:all 0.3s;position:relative;overflow:hidden;}
+.img-upload-box:hover{border-color:var(--cyan);background:rgba(0,245,255,0.03);}
+.img-upload-box input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.img-preview{width:100%;max-height:160px;object-fit:cover;display:none;margin-top:0.8rem;}
+.img-preview.show{display:block;}
+
+/* NOTIFICATION BELL */
+.notif-wrap{position:fixed;top:16px;right:16px;z-index:400;}
+.notif-bell{width:48px;height:48px;background:var(--bg2);border:1px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.3rem;transition:all 0.3s;box-shadow:0 4px 20px rgba(0,0,0,0.5);position:relative;}
+.notif-bell:hover{border-color:var(--cyan);}
+.notif-count{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;background:var(--red);border-radius:9px;font-family:'Orbitron',monospace;font-size:0.58rem;color:#fff;display:none;align-items:center;justify-content:center;}
+.notif-count.show{display:flex;animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{box-shadow:0 0 0 0 rgba(255,51,85,0.7);}70%{box-shadow:0 0 0 8px rgba(255,51,85,0);}}
+.notif-panel{position:absolute;top:58px;right:0;width:320px;background:var(--bg3);border:1px solid var(--border);box-shadow:0 10px 50px rgba(0,0,0,0.8);display:none;max-height:420px;overflow-y:auto;}
+.notif-panel.open{display:block;animation:fadeUp 0.25s ease;}
+.notif-head{padding:0.9rem 1.2rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg3);}
+.notif-head-title{font-family:'Orbitron',monospace;font-size:0.65rem;letter-spacing:3px;color:var(--cyan);}
+.notif-clear-btn{background:none;border:none;color:var(--muted);font-size:0.72rem;cursor:pointer;font-family:'Rajdhani',sans-serif;letter-spacing:1px;}
+.notif-clear-btn:hover{color:var(--red);}
+.notif-item{padding:0.9rem 1.2rem;border-bottom:1px solid rgba(0,245,255,0.05);border-left:3px solid transparent;transition:background 0.2s;cursor:pointer;}
+.notif-item:hover{background:rgba(0,245,255,0.03);}
+.notif-item.unread.t-order{border-left-color:var(--pink);}
+.notif-item.unread.t-deposit{border-left-color:var(--green);}
+.notif-item.unread.t-ticket{border-left-color:var(--cyan);}
+.ni-msg{font-size:0.85rem;font-weight:600;line-height:1.4;}
+.ni-time{font-size:0.68rem;color:var(--muted);margin-top:3px;}
+.notif-empty{padding:2rem;text-align:center;color:var(--muted);font-size:0.82rem;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.88);backdrop-filter:blur(12px);z-index:999;display:none;align-items:center;justify-content:center;padding:1rem;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg3);border:1px solid rgba(0,245,255,0.25);max-width:480px;width:100%;box-shadow:0 0 60px rgba(0,245,255,0.1);animation:fadeUp 0.3s ease;max-height:90vh;overflow-y:auto;}
+.modal-head{padding:1.2rem 1.5rem;border-bottom:1px solid rgba(0,245,255,0.1);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg3);z-index:1;}
+.modal-head-title{font-family:'Orbitron',monospace;font-size:0.8rem;letter-spacing:2px;}
+.modal-x{background:none;border:none;color:var(--muted);font-size:1.5rem;cursor:pointer;line-height:1;}
+.modal-x:hover{color:var(--pink);}
+.modal-body{padding:1.5rem;}
+.sk-info-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(0,245,255,0.05);}
+.sk-label{color:var(--muted);font-size:0.8rem;}
+.sk-val{font-weight:700;font-size:0.85rem;max-width:60%;text-align:right;word-break:break-all;}
+.user-detail-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(0,245,255,0.05);}
+.udl{color:var(--muted);font-size:0.82rem;}
+.udv{font-family:'Orbitron',monospace;font-size:0.75rem;}
+.balance-edit{display:flex;gap:0.8rem;margin-top:1.5rem;}
+.balance-input{flex:1;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:10px 13px;font-family:'Rajdhani',sans-serif;font-size:0.95rem;outline:none;}
+.balance-input:focus{border-color:var(--cyan);}
+.balance-add-btn{background:var(--green);border:none;color:#000;padding:10px 16px;font-family:'Orbitron',monospace;font-size:0.65rem;font-weight:700;letter-spacing:2px;cursor:pointer;}
+
+/* KEY POOL */
+.key-pool-box{background:rgba(255,229,0,0.03);border:1px solid rgba(255,229,0,0.2);padding:1rem;margin-top:1rem;}
+.key-pool-title{font-family:'Orbitron',monospace;font-size:0.62rem;letter-spacing:3px;color:var(--yellow);margin-bottom:0.7rem;}
+.key-pool-list{max-height:150px;overflow-y:auto;margin-bottom:0.8rem;}
+.key-item{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid rgba(255,229,0,0.08);font-family:'Orbitron',monospace;font-size:0.72rem;}
+.key-item.used{color:var(--muted);text-decoration:line-through;}
+.key-item.available{color:var(--yellow);}
+.key-del-btn{background:none;border:none;color:var(--red);cursor:pointer;font-size:0.8rem;padding:2px 6px;}
+
+.toast{position:fixed;bottom:25px;right:20px;z-index:9999;background:var(--bg3);border:1px solid var(--green);color:var(--green);padding:10px 20px;font-family:'Orbitron',monospace;font-size:0.7rem;letter-spacing:2px;box-shadow:0 0 20px rgba(0,255,136,0.2);transform:translateY(70px);opacity:0;transition:all 0.4s;pointer-events:none;max-width:320px;}
+.toast.show{transform:translateY(0);opacity:1;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--cyan);}
+</style>
+</head>
+<body>
+
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">CM MODS<em>KEYS</em></div>
+    <div class="login-sub">// ADMIN PANEL</div>
+    <input type="password" class="login-input" id="adminPass" placeholder="PASSWORD" onkeydown="if(event.key==='Enter')doLogin()"/>
+    <button class="login-btn" onclick="doLogin()">⚡ ACCESS ADMIN</button>
+    <div class="login-err" id="loginErr">⚠ WRONG PASSWORD</div>
+    <p style="color:var(--muted);font-size:0.68rem;margin-top:1rem;">Default: <span style="color:var(--cyan)">CM12</span></p>
+  </div>
+</div>
+
+<!-- NOTIFICATION BELL -->
+<div class="notif-wrap" id="notifWrap" style="display:none;">
+  <div class="notif-bell" onclick="toggleNotif()">
+    🔔<div class="notif-count" id="notifCount">0</div>
+  </div>
+  <div class="notif-panel" id="notifPanel">
+    <div class="notif-head">
+      <span class="notif-head-title">// NOTIFICATIONS</span>
+      <button class="notif-clear-btn" onclick="clearAdminNotifs()">CLEAR ALL</button>
+    </div>
+    <div id="notifList"><div class="notif-empty">Koi notification nahi</div></div>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sb-logo">CM MODS<em>KEYS</em><small>ADMIN PANEL</small></div>
+    <div class="nav-sec">Overview</div>
+    <div class="nav-item active" onclick="showPanel('dashboard',this)">📊 Dashboard</div>
+    <div class="nav-sec">Requests</div>
+    <div class="nav-item" onclick="showPanel('orders',this)">📦 Orders <span class="nb" id="nb-orders">0</span></div>
+    <div class="nav-item" onclick="showPanel('deposits',this)">💰 Deposits <span class="nb" id="nb-deposits">0</span></div>
+    <div class="nav-item" onclick="showPanel('tickets',this)">💬 Tickets <span class="nb" id="nb-tickets">0</span></div>
+    <div class="nav-sec">Store</div>
+    <div class="nav-item" onclick="showPanel('products',this)">🛒 Products</div>
+    <div class="nav-item" onclick="showPanel('addproduct',this)">➕ Add Product</div>
+    <div class="nav-sec">Users</div>
+    <div class="nav-item" onclick="showPanel('users',this)">👥 All Users</div>
+    <div class="nav-item" onclick="showPanel('referrals',this)">🎁 Referrals</div>
+    <div class="nav-item" onclick="showPanel('care',this)">💬 Customer Care</div>
+    <div class="nav-sec">Config</div>
+    <div class="nav-item" onclick="showPanel('broadcast',this)">📢 Broadcast Message</div>
+    <div class="nav-item" onclick="showPanel('settings',this)">⚙️ Settings</div>
+    <div class="sb-bottom"><button class="logout-btn" onclick="doLogout()">⏻ LOGOUT</button></div>
+  </div>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="ph"><div class="pt">// DASHBOARD</div><div class="ps">Firebase Real-time</div></div>
+      <div class="stats-row">
+        <div class="sc c"><div class="sc-l">Total Orders</div><div class="sc-v" id="st-orders">-</div></div>
+        <div class="sc y"><div class="sc-l">Pending</div><div class="sc-v" id="st-pending">-</div></div>
+        <div class="sc g"><div class="sc-l">Revenue ₹</div><div class="sc-v" id="st-revenue">-</div></div>
+        <div class="sc p"><div class="sc-l">Deposits Pending</div><div class="sc-v" id="st-deps">-</div></div>
+        <div class="sc o"><div class="sc-l">Users</div><div class="sc-v" id="st-users">-</div></div>
+      </div>
+      <div class="tw">
+        <div class="th-bar"><span class="th-label">// RECENT ORDERS</span><button onclick="renderAll();showToast('✓ Refreshed!');" style="background:rgba(0,245,255,0.08);border:1px solid var(--cyan);color:var(--cyan);padding:5px 14px;font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:2px;cursor:pointer;">🔄 REFRESH</button></div>
+        <table><thead><tr><th>Product</th><th>User</th><th>Amount</th><th>Pay</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="dashOrdersTb"></tbody></table>
+      </div>
+      <div class="tw">
+        <div class="th-bar"><span class="th-label">// PENDING DEPOSITS</span></div>
+        <table><thead><tr><th>User</th><th>Amount</th><th>Method</th><th>UTR</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="dashDepsTb"></tbody></table>
+      </div>
+    </div>
+
+    <!-- ORDERS -->
+    <div class="panel" id="panel-orders">
+      <div class="ph"><div class="pt">// ORDERS</div><div class="ps">Approve → Key auto-assign hogi ya manually bhejo</div></div>
+      <div class="tw">
+        <div class="th-bar"><span class="th-label">// ALL ORDERS</span><button onclick="renderAll();showToast('✓ Refreshed!');" style="background:rgba(0,245,255,0.08);border:1px solid var(--cyan);color:var(--cyan);padding:5px 14px;font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:2px;cursor:pointer;">🔄 REFRESH</button></div>
+        <table><thead><tr><th>#ID</th><th>Product</th><th>Plan Details</th><th>User</th><th>Mobile</th><th>Amount</th><th>Pay</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="ordersTb"></tbody></table>
+      </div>
+    </div>
+
+    <!-- DEPOSITS -->
+    <div class="panel" id="panel-deposits">
+      <div class="ph"><div class="pt">// DEPOSITS</div></div>
+      <div class="tw">
+        <div class="th-bar"><span class="th-label">// DEPOSIT REQUESTS</span><button onclick="renderAll();showToast('✓ Refreshed!');" style="background:rgba(0,245,255,0.08);border:1px solid var(--cyan);color:var(--cyan);padding:5px 14px;font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:2px;cursor:pointer;">🔄 REFRESH</button></div>
+        <table><thead><tr><th>#ID</th><th>User</th><th>Mobile</th><th>Amount</th><th>Method</th><th>UTR</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="depositsTb"></tbody></table>
+      </div>
+    </div>
+
+    <!-- TICKETS -->
+    <div class="panel" id="panel-tickets">
+      <div class="ph"><div class="pt">// SUPPORT TICKETS</div></div>
+      <div class="tw">
+        <div class="th-bar"><span class="th-label">// TICKETS</span></div>
+        <table><thead><tr><th>#ID</th><th>User</th><th>Email</th><th>Issue</th><th>Message</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="ticketsTb"></tbody></table>
+      </div>
+    </div>
+
+    <!-- PRODUCTS LIST -->
+    <div class="panel" id="panel-products">
+      <div class="ph"><div class="pt">// PRODUCTS</div></div>
+      <div class="tw">
+        <div class="th-bar"><span class="th-label">// PRODUCT LIST</span><button class="save-btn sm-btn" onclick="showPanel('addproduct',null)">+ ADD NEW</button></div>
+        <table><thead><tr><th>Image</th><th>Icon</th><th>Name</th><th>Type</th><th>Price</th><th>Functions</th><th>Keys Left</th><th>Update Link</th><th>Actions</th></tr></thead>
+        <tbody id="productsTb"></tbody></table>
+      </div>
+    </div>
+
+    <!-- ADD PRODUCT -->
+    <div class="panel" id="panel-addproduct">
+      <div class="ph"><div class="pt">// ADD / EDIT PRODUCT</div></div>
+      <div class="form-card">
+        <div class="fc-title">// PRODUCT DETAILS</div>
+        <input type="hidden" id="editPid"/>
+        <div class="form-grid">
+          <div class="fg"><label>Product Name</label><input id="pName" placeholder="e.g. Windows 11 Key"/></div>
+          <div class="fg"><label>Icon (Emoji)</label><input id="pIcon" placeholder="🔑"/></div>
+          <div class="fg"><label>Type</label><select id="pType"><option value="key">License Key</option><option value="file">Digital File</option></select></div>
+          <div class="fg"><label>Price (₹)</label><input type="number" id="pPrice" placeholder="499"/></div>
+          <div class="fg full"><label>Description</label><textarea id="pDesc" placeholder="Short description..."></textarea></div>
+
+          <!-- PRODUCT IMAGE UPLOAD -->
+          <div class="fg full">
+            <label>Product Image (Optional)</label>
+            <div class="img-upload-box" onclick="document.getElementById('pImgFile').click()">
+              <input type="file" id="pImgFile" accept="image/*" style="display:none" onchange="previewProdImg(this)"/>
+              <div id="pImgPlaceholder">📷 Click karke image upload karo<br><span style="font-size:0.75rem;color:var(--muted)">JPG, PNG — Max 500KB recommended</span></div>
+              <img id="pImgPreview" class="img-preview" alt="preview"/>
+            </div>
+            <input type="hidden" id="pImgData"/>
+            <div style="margin-top:0.5rem;font-size:0.72rem;color:var(--muted)">Ya image URL paste karo:</div>
+            <input id="pImgUrl" placeholder="https://example.com/image.jpg" style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:8px 13px;font-family:'Rajdhani',sans-serif;font-size:0.88rem;outline:none;margin-top:5px;" oninput="previewProdImgUrl(this.value)"/>
+          </div>
+
+          <!-- KEY POOL SYSTEM -->
+          <div class="fg full">
+            <label>🔑 Key Pool — Har Order Ko Alag Key Milegi</label>
+            <div class="key-pool-box">
+              <div class="key-pool-title">// KEYS ADD KARO (Ek line mein ek key)</div>
+              <div class="key-pool-list" id="keyPoolList"><div style="color:var(--muted);font-size:0.8rem;padding:0.5rem">Abhi koi key nahi</div></div>
+              <textarea id="keyPoolInput" style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:10px;font-family:'Orbitron',monospace;font-size:0.72rem;outline:none;resize:vertical;min-height:80px;letter-spacing:1px;" placeholder="KEY1-XXXXX-XXXXX&#10;KEY2-XXXXX-XXXXX&#10;KEY3-XXXXX-XXXXX&#10;...ek line mein ek key"></textarea>
+              <button onclick="addKeysToPool()" style="width:100%;margin-top:0.6rem;background:rgba(255,229,0,0.1);border:1px solid var(--yellow);color:var(--yellow);padding:8px;font-family:'Orbitron',monospace;font-size:0.65rem;letter-spacing:2px;cursor:pointer;transition:all 0.3s;" onmouseover="this.style.background='rgba(255,229,0,0.2)'" onmouseout="this.style.background='rgba(255,229,0,0.1)'">+ ADD KEYS TO POOL</button>
+              <div id="keyPoolStats" style="font-size:0.72rem;color:var(--muted);margin-top:0.5rem;text-align:center;"></div>
+            </div>
+            <div style="margin-top:0.8rem;font-size:0.75rem;color:var(--muted);">💡 Ya ek <b style="color:var(--cyan)">Default Key/Link</b> daalo agar sab ko same key deni ho:</div>
+            <input id="pDelivery" placeholder="Default key ya file link (optional)" style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:10px 13px;font-family:'Rajdhani',sans-serif;font-size:0.92rem;outline:none;margin-top:6px;transition:border-color 0.3s;"/>
+          </div>
+
+          <!-- PRODUCT FUNCTIONS/FEATURES -->
+          <div class="fg full">
+            <label>⚡ Product Functions / Features</label>
+            <div style="background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);padding:1rem;margin-top:6px;">
+              <div style="font-size:0.72rem;color:var(--muted);margin-bottom:0.8rem;">// Yahan product ke features/functions likho — user ko dikhenge</div>
+              <div id="funcList" style="margin-bottom:0.8rem;"></div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input id="funcInput" placeholder="e.g. Lifetime Activation, 1 PC, Online/Offline..." style="flex:1;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:8px 12px;font-family:'Rajdhani',sans-serif;font-size:0.88rem;outline:none;"/>
+                <button onclick="addFunction()" style="background:rgba(0,245,255,0.1);border:1px solid var(--cyan);color:var(--cyan);padding:8px 14px;font-family:'Orbitron',monospace;font-size:0.65rem;cursor:pointer;white-space:nowrap;">+ ADD</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- CHECK UPDATE LINK -->
+          <div class="fg full">
+            <label>🔄 Check Update Button Link</label>
+            <input id="pUpdateLink" placeholder="https://example.com/update-page (blank = disabled)" style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:10px 13px;font-family:'Rajdhani',sans-serif;font-size:0.92rem;outline:none;margin-top:6px;transition:border-color 0.3s;"/>
+          </div>
+
+          <!-- VIDEO LINKS -->
+          <div class="fg full">
+            <label>🎬 Video Links (YouTube) — Max 3 videos</label>
+            <div style="background:rgba(255,0,255,0.03);border:1px solid rgba(255,0,255,0.18);padding:1rem;margin-top:6px;">
+              <div style="font-size:0.72rem;color:var(--muted);margin-bottom:0.8rem;">// YouTube links daalo — user card mein carousel dikhega</div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <input id="pVideo1" placeholder="Video 1 YouTube URL (e.g. https://youtu.be/xxxxx)" style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(255,0,255,0.2);color:var(--text);padding:9px 12px;font-family:'Rajdhani',sans-serif;font-size:0.88rem;outline:none;"/>
+                <input id="pVideo2" placeholder="Video 2 YouTube URL (optional)" style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(255,0,255,0.2);color:var(--text);padding:9px 12px;font-family:'Rajdhani',sans-serif;font-size:0.88rem;outline:none;"/>
+                <input id="pVideo3" placeholder="Video 3 YouTube URL (optional)" style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(255,0,255,0.2);color:var(--text);padding:9px 12px;font-family:'Rajdhani',sans-serif;font-size:0.88rem;outline:none;"/>
+              </div>
+              <div style="font-size:0.72rem;color:var(--muted);margin-top:0.5rem;">💡 "Check Video/Feedback" button pe click karne se pehli video khulegi</div>
+            </div>
+          </div>
+
+          <!-- PLANS SECTION -->
+          <div class="fg full">
+            <label>📦 Plans / Pricing</label>
+            <div style="background:rgba(0,255,136,0.03);border:1px solid rgba(0,255,136,0.18);padding:1rem;margin-top:6px;">
+              <div style="font-size:0.72rem;color:var(--muted);margin-bottom:1rem;">// Har plan ka naam, days, type aur price daalo</div>
+              <div id="plansList" style="margin-bottom:1rem;"></div>
+
+              <!-- Row 1: Plan Name + Days -->
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                <div>
+                  <div style="font-size:0.62rem;color:var(--cyan);font-family:'Orbitron',monospace;letter-spacing:1px;margin-bottom:5px;">① PLAN NAME</div>
+                  <input id="planName" placeholder="e.g. 1 Day Mobile" style="width:100%;background:rgba(0,0,0,0.4);border:1.5px solid rgba(0,255,136,0.35);color:#fff;padding:12px 12px;font-family:'Rajdhani',sans-serif;font-size:0.95rem;outline:none;box-sizing:border-box;"/>
+                </div>
+                <div>
+                  <div style="font-size:0.62rem;color:var(--cyan);font-family:'Orbitron',monospace;letter-spacing:1px;margin-bottom:5px;">② DAYS (Number)</div>
+                  <input id="planDays" placeholder="e.g. 1, 7, 30" type="number" min="1" style="width:100%;background:rgba(0,0,0,0.4);border:1.5px solid rgba(0,255,136,0.35);color:#fff;padding:12px 12px;font-family:'Orbitron',monospace;font-size:0.95rem;outline:none;box-sizing:border-box;"/>
+                </div>
+              </div>
+
+              <!-- Row 2: Type + Price + ADD -->
+              <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;">
+                <div>
+                  <div style="font-size:0.62rem;color:var(--cyan);font-family:'Orbitron',monospace;letter-spacing:1px;margin-bottom:5px;">③ TYPE</div>
+                  <select id="planType" style="width:100%;background:#0d0d1a;border:1.5px solid rgba(0,255,136,0.35);color:#fff;padding:12px 10px;font-family:'Rajdhani',sans-serif;font-size:0.92rem;outline:none;box-sizing:border-box;">
+                    <option value="">-- Select Type --</option>
+                    <option value="Root">Root</option>
+                    <option value="Non Root">Non Root</option>
+                    <option value="PC">PC AIM KILL</option>
+                    <option value="Aim Silent">Aim Silent</option>
+                    <option value="Bypass + Silent">Pc Bypass + Silent</option>
+                  </select>
+                </div>
+                <div>
+                  <div style="font-size:0.62rem;color:var(--cyan);font-family:'Orbitron',monospace;letter-spacing:1px;margin-bottom:5px;">④ PRICE ₹</div>
+                  <input id="planPrice" type="number" min="1" placeholder="e.g. 50, 499" style="width:100%;background:rgba(0,0,0,0.4);border:1.5px solid rgba(0,255,136,0.35);color:#fff;padding:12px 12px;font-family:'Orbitron',monospace;font-size:0.95rem;outline:none;box-sizing:border-box;"/>
+                </div>
+                <div>
+                  <button onclick="addPlan()" style="background:rgba(0,255,136,0.15);border:1.5px solid var(--green);color:var(--green);padding:12px 18px;font-family:'Orbitron',monospace;font-size:0.7rem;cursor:pointer;white-space:nowrap;letter-spacing:2px;font-weight:700;">+ ADD</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <button class="save-btn" onclick="saveProduct()">⚡ SAVE PRODUCT</button>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div class="panel" id="panel-users">
+      <div class="ph"><div class="pt">// ALL USERS</div></div>
+      <div class="tw">
+        <div class="th-bar"><span class="th-label">// USERS LIST</span><button onclick="renderAll();showToast('✓ Refreshed!');" style="background:rgba(0,245,255,0.08);border:1px solid var(--cyan);color:var(--cyan);padding:5px 14px;font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:2px;cursor:pointer;">🔄 REFRESH</button><span id="userCount" style="font-family:'Orbitron',monospace;font-size:0.7rem;color:var(--muted)"></span></div>
+        <table><thead><tr><th>Username</th><th>Email</th><th>Mobile</th><th>Balance</th><th>Joined</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="usersTb"></tbody></table>
+      </div>
+    </div>
+
+    <!-- REFERRALS PANEL -->
+    <div class="panel" id="panel-referrals">
+      <div class="ph"><div class="pt">// REFERRAL PROGRAM</div><div class="ps">Settings + Who referred whom</div></div>
+
+      <!-- Referral Bonus Settings -->
+      <div class="form-card" style="margin-bottom:1.5rem;">
+        <div class="fc-title">⚙️ REFERRAL SETTINGS</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1rem;">
+          <div>
+            <label style="font-size:0.65rem;color:var(--cyan);font-family:'Orbitron',monospace;letter-spacing:1px;display:block;margin-bottom:6px;">BONUS PER REFER (₹)</label>
+            <input type="number" id="refBonusAmount" placeholder="e.g. 50" style="width:100%;background:rgba(0,0,0,0.4);border:1.5px solid rgba(0,255,136,0.35);color:#fff;padding:12px;font-family:'Orbitron',monospace;font-size:1rem;outline:none;box-sizing:border-box;"/>
+            <div style="font-size:0.68rem;color:var(--muted);margin-top:4px;">Jab referred user pehli purchase kare tab kitna milega</div>
+          </div>
+          <div>
+            <label style="font-size:0.65rem;color:var(--cyan);font-family:'Orbitron',monospace;letter-spacing:1px;display:block;margin-bottom:6px;">REFERRAL STATUS</label>
+            <select id="refProgramStatus" style="width:100%;background:#0d0d1a;border:1.5px solid rgba(0,255,136,0.35);color:#fff;padding:12px;font-family:'Rajdhani',sans-serif;font-size:0.95rem;outline:none;box-sizing:border-box;">
+              <option value="active">✅ Active — Users earn karte hain</option>
+              <option value="inactive">❌ Inactive — Band hai abhi</option>
+            </select>
+          </div>
+        </div>
+        <button onclick="saveReferralSettings()" style="background:linear-gradient(135deg,rgba(0,255,136,0.2),rgba(0,245,255,0.1));border:1px solid var(--green);color:var(--green);padding:12px 28px;font-family:'Orbitron',monospace;font-size:0.72rem;letter-spacing:2px;cursor:pointer;width:100%;">⚡ SAVE REFERRAL SETTINGS</button>
+      </div>
+
+      <!-- Stats Row -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.5rem;">
+        <div style="background:rgba(0,245,255,0.05);border:1px solid rgba(0,245,255,0.2);padding:1rem;text-align:center;">
+          <div id="refStatTotal" style="font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:700;color:var(--cyan);">0</div>
+          <div style="font-size:0.65rem;color:var(--muted);letter-spacing:1px;margin-top:4px;">TOTAL REFERS</div>
+        </div>
+        <div style="background:rgba(0,255,136,0.05);border:1px solid rgba(0,255,136,0.2);padding:1rem;text-align:center;">
+          <div id="refStatPaid" style="font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:700;color:var(--green);">₹0</div>
+          <div style="font-size:0.65rem;color:var(--muted);letter-spacing:1px;margin-top:4px;">BONUS PAID</div>
+        </div>
+        <div style="background:rgba(255,229,0,0.05);border:1px solid rgba(255,229,0,0.2);padding:1rem;text-align:center;">
+          <div id="refStatPending" style="font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:700;color:var(--yellow);">0</div>
+          <div style="font-size:0.65rem;color:var(--muted);letter-spacing:1px;margin-top:4px;">PENDING</div>
+        </div>
+      </div>
+
+      <!-- All Referrals Table -->
+      <div class="tw">
+        <div class="th-bar">
+          <span class="th-label">// ALL REFERRALS — KON KISNE REFER KIYA</span>
+          <button onclick="loadAllReferrals()" style="background:rgba(0,245,255,0.08);border:1px solid var(--cyan);color:var(--cyan);padding:5px 12px;font-family:'Orbitron',monospace;font-size:0.6rem;cursor:pointer;letter-spacing:1px;">🔄 REFRESH</button>
+        </div>
+        <table>
+          <thead><tr>
+            <th>Referrer (Ne refer kiya)</th>
+            <th>Referred User (Jisko refer kiya)</th>
+            <th>Joined</th>
+            <th>Purchase</th>
+            <th>Bonus</th>
+            <th>Action</th>
+          </tr></thead>
+          <tbody id="referralsTb"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem;">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FUNCTIONS PANEL -->
+    <div class="panel" id="panel-functions">
+      <div class="ph"><div class="pt">// PRODUCT FUNCTIONS</div></div>
+      <div class="form-card">
+        <div class="fc-title">// GLOBAL FUNCTIONS LIST</div>
+        <p style="color:var(--muted);font-size:0.82rem;margin-bottom:1rem;">Yahan common functions/features add karo — product form mein easily select kar sakte ho</p>
+        <div id="globalFuncList" style="margin-bottom:1rem;"></div>
+        <div style="display:flex;gap:8px;">
+          <input id="globalFuncInput" placeholder="e.g. Lifetime License, Multi-Device, Instant Delivery..." style="flex:1;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:10px 13px;font-family:'Rajdhani',sans-serif;font-size:0.92rem;outline:none;"/>
+          <button onclick="addGlobalFunction()" style="background:rgba(0,245,255,0.1);border:1px solid var(--cyan);color:var(--cyan);padding:10px 18px;font-family:'Orbitron',monospace;font-size:0.65rem;letter-spacing:1px;cursor:pointer;">+ ADD</button>
+        </div>
+        <button class="save-btn" style="margin-top:1rem;" onclick="saveGlobalFunctions()">⚡ SAVE FUNCTIONS</button>
+      </div>
+    </div>
+
+    <!-- CUSTOMER CARE -->
+    <div class="panel" id="panel-care">
+      <div class="ph"><div class="pt">// CUSTOMER CARE</div><div class="ps">Tickets, FAQ, Contact Info</div></div>
+
+      <!-- OPEN TICKETS -->
+      <div class="form-card" style="border-color:rgba(0,245,255,0.25);">
+        <div class="fc-title" style="color:var(--cyan);">// 🎫 SUPPORT TICKETS</div>
+        <div style="display:flex;gap:10px;margin-bottom:1rem;flex-wrap:wrap;">
+          <button onclick="filterTickets('all')" id="tf-all" style="background:rgba(0,245,255,0.15);border:1px solid var(--cyan);color:var(--cyan);padding:6px 14px;font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:1px;cursor:pointer;">ALL</button>
+          <button onclick="filterTickets('open')" id="tf-open" style="background:transparent;border:1px solid rgba(0,245,255,0.3);color:var(--muted);padding:6px 14px;font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:1px;cursor:pointer;">OPEN</button>
+          <button onclick="filterTickets('closed')" id="tf-closed" style="background:transparent;border:1px solid rgba(0,245,255,0.3);color:var(--muted);padding:6px 14px;font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:1px;cursor:pointer;">CLOSED</button>
+        </div>
+        <div id="careTicketList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+
+      <!-- FAQ MANAGEMENT -->
+      <div class="form-card">
+        <div class="fc-title">// ❓ FAQ MANAGE KARO</div>
+        <p style="color:var(--muted);font-size:0.82rem;margin-bottom:1rem;">Yahan FAQ add/edit/delete karo — user ke Support page mein live dikhega</p>
+        <div id="adminFaqList" style="margin-bottom:1rem;"></div>
+        <div style="display:flex;flex-direction:column;gap:8px;background:rgba(0,245,255,0.02);border:1px solid rgba(0,245,255,0.12);padding:1rem;">
+          <div style="font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:2px;color:var(--cyan);margin-bottom:4px;">// NEW FAQ</div>
+          <input id="faqQ" placeholder="Question likho..." style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:10px 13px;font-family:'Rajdhani',sans-serif;font-size:0.92rem;outline:none;"/>
+          <textarea id="faqA" placeholder="Answer likho..." style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:10px 13px;font-family:'Rajdhani',sans-serif;font-size:0.92rem;outline:none;resize:vertical;min-height:70px;"></textarea>
+          <button onclick="addFaqItem()" style="background:rgba(0,245,255,0.1);border:1px solid var(--cyan);color:var(--cyan);padding:10px;font-family:'Orbitron',monospace;font-size:0.68rem;letter-spacing:2px;cursor:pointer;">+ ADD FAQ</button>
+        </div>
+        <button class="save-btn" style="margin-top:1rem;" onclick="saveFAQ()">💾 SAVE FAQ</button>
+      </div>
+
+      <!-- CONTACT DETAILS -->
+      <div class="form-card">
+        <div class="fc-title">// 📞 CONTACT DETAILS</div>
+        <p style="color:var(--muted);font-size:0.82rem;margin-bottom:1.2rem;">Support page mein yeh details dikhenge</p>
+        <div class="form-grid">
+          <div class="fg"><label>📱 WhatsApp Number</label><input id="sWA" placeholder="+91XXXXXXXXXX"/></div>
+          <div class="fg"><label>✈️ Telegram Username</label><input id="sTG" placeholder="@YourHandle"/></div>
+          <div class="fg"><label>📧 Email Address</label><input id="sEmail" placeholder="support@example.com"/></div>
+          <div class="fg"><label>⏰ Support Hours</label><input id="sSupportHours" placeholder="Mon-Sat, 10am–8pm"/></div>
+          <div class="fg full"><label>💬 Support Message</label><input id="sSupportMsg" placeholder="Kisi bhi problem ke liye humse contact karo!"/></div>
+        </div>
+        <button class="save-btn" onclick="saveContact()">💾 SAVE CONTACT</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="panel" id="panel-settings">
+      <div class="ph"><div class="pt">// SETTINGS</div></div>
+
+      <!-- STORE BANNER -->
+      <div class="form-card">
+        <div class="fc-title">// 🖼️ STORE BANNER IMAGE</div>
+        <p style="color:var(--muted);font-size:0.82rem;margin-bottom:1rem;">Yeh banner user ke store mein top pe dikhega</p>
+        <div style="margin-bottom:1rem;">
+          <img id="bannerPreview" src="" style="width:100%;max-height:180px;object-fit:cover;display:none;border:1px solid var(--border);margin-bottom:0.8rem;" alt="banner"/>
+        </div>
+        <div class="img-upload-box" onclick="document.getElementById('bannerFile').click()">
+          <input type="file" id="bannerFile" accept="image/*" style="display:none" onchange="uploadBanner(this)"/>
+          <div>📷 Banner upload karo (click here)</div>
+          <div style="font-size:0.75rem;color:var(--muted);margin-top:4px">Recommended: 900×300px — JPG/PNG</div>
+        </div>
+        <div style="margin-top:0.8rem;font-size:0.72rem;color:var(--muted);">Ya banner URL paste karo:</div>
+        <input id="bannerUrl" placeholder="https://example.com/banner.jpg" style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:10px 13px;font-family:'Rajdhani',sans-serif;font-size:0.92rem;outline:none;margin-top:6px;"/>
+        <button class="save-btn" onclick="saveBanner()">💾 SAVE BANNER</button>
+        <button class="save-btn" onclick="removeBanner()" style="background:linear-gradient(135deg,var(--red),rgba(255,51,85,0.65));margin-left:0.8rem;">🗑 BANNER HATAO</button>
+      </div>
+
+      <!-- ADMIN PASSWORD -->
+      <div class="form-card">
+        <div class="fc-title">// 🔐 ADMIN PASSWORD CHANGE KARO</div>
+        <div class="form-grid">
+          <div class="fg"><label>Current Password</label><input type="password" id="currPass" placeholder="Current password"/></div>
+          <div class="fg"><label>New Password</label><input type="password" id="newPass" placeholder="New password (min 4)"/></div>
+          <div class="fg full"><label>Confirm New Password</label><input type="password" id="confPass" placeholder="Dobara likho"/></div>
+        </div>
+        <button class="save-btn" style="background:linear-gradient(135deg,var(--pink),rgba(255,0,255,0.7));" onclick="changeAdminPass()">🔐 PASSWORD UPDATE KARO</button>
+      </div>
+
+      <div class="form-card">
+        <div class="fc-title">// UPI PAYMENT</div>
+        <div class="form-grid">
+          <div class="fg"><label>UPI ID</label><input id="sUPI" placeholder="yourname@upi"/></div>
+          <div class="fg"><label>Store Name</label><input id="sStoreName" placeholder="CM MODS"/></div>
+        </div>
+        <button class="save-btn" onclick="saveSettings()">💾 SAVE UPI</button>
+      </div>
+      <div class="form-card">
+        <div class="fc-title">// BANK DETAILS</div>
+        <div class="form-grid">
+          <div class="fg"><label>Account Name</label><input id="sBankName"/></div>
+          <div class="fg"><label>Account Number</label><input id="sBankAcc"/></div>
+          <div class="fg"><label>IFSC Code</label><input id="sBankIFSC"/></div>
+          <div class="fg"><label>Bank Name</label><input id="sBankBank"/></div>
+        </div>
+        <button class="save-btn" onclick="saveBankSettings()">💾 SAVE BANK</button>
+      </div>
+      <div class="form-card">
+        <div class="fc-title">// 📞 CUSTOMER CARE — CONTACT DETAILS</div>
+        <p style="color:var(--muted);font-size:0.82rem;margin-bottom:1.2rem;">Yeh details user ke Support page mein dikhenge</p>
+        <div class="form-grid">
+          <div class="fg"><label>📱 WhatsApp Number</label><input id="sWA" placeholder="+91XXXXXXXXXX"/></div>
+          <div class="fg"><label>✈️ Telegram Username</label><input id="sTG" placeholder="@YourHandle"/></div>
+          <div class="fg"><label>📧 Email Address</label><input id="sEmail" placeholder="support@example.com"/></div>
+          <div class="fg"><label>⏰ Support Hours</label><input id="sSupportHours" placeholder="Mon-Sat, 10am - 8pm"/></div>
+          <div class="fg full"><label>💬 Support Message (Users ko dikhega)</label><input id="sSupportMsg" placeholder="Kisi bhi problem ke liye humse contact karo!"/></div>
+        </div>
+        <button class="save-btn" onclick="saveContact()">💾 SAVE CONTACT</button>
+      </div>
+
+      <!-- FAQ MANAGEMENT -->
+      <div class="form-card">
+        <div class="fc-title">// ❓ FAQ MANAGEMENT</div>
+        <p style="color:var(--muted);font-size:0.82rem;margin-bottom:1.2rem;">Yahan FAQ add/delete karo — user ke support page mein dikhega</p>
+        <div id="adminFaqList" style="margin-bottom:1rem;"></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <input id="faqQ" placeholder="Question likho..." style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:10px 13px;font-family:'Rajdhani',sans-serif;font-size:0.92rem;outline:none;"/>
+          <textarea id="faqA" placeholder="Answer likho..." style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:10px 13px;font-family:'Rajdhani',sans-serif;font-size:0.92rem;outline:none;resize:vertical;min-height:70px;"></textarea>
+          <button onclick="addFaqItem()" style="background:rgba(0,245,255,0.1);border:1px solid var(--cyan);color:var(--cyan);padding:10px;font-family:'Orbitron',monospace;font-size:0.68rem;letter-spacing:2px;cursor:pointer;">+ ADD FAQ</button>
+        </div>
+        <button class="save-btn" style="margin-top:1rem;" onclick="saveFAQ()">💾 SAVE FAQ</button>
+      </div>
+
+    </div><!-- /panel-settings END -->
+
+    <!-- BROADCAST PANEL -->
+    <div class="panel" id="panel-broadcast">
+      <div class="ph"><div class="pt">// 📢 BROADCAST MESSAGE</div><div class="ps">Sabhi users ko ek saath message bhejo</div></div>
+      <div class="form-card">
+        <div class="fc-title">// 📨 NAYA MESSAGE BHEJO</div>
+        <div class="form-grid">
+          <div class="fg full">
+            <label>Message Title</label>
+            <input id="bcTitle" placeholder="Jaise: 🎉 New Update, ⚠ Maintenance Notice..."/>
+          </div>
+          <div class="fg full">
+            <label>Message</label>
+            <textarea id="bcMsg" style="min-height:120px;" placeholder="Yahan apna poora message likho jo sabhi users ko dikhega..."></textarea>
+          </div>
+          <div class="fg full">
+            <label>Download / Update Link <span style="color:var(--muted);font-size:0.65rem;">(Optional)</span></label>
+            <input id="bcLink" placeholder="https://example.com/download  — khali chodo agar link nahi hai"/>
+          </div>
+          <div class="fg">
+            <label>Message Type</label>
+            <select id="bcType">
+              <option value="info">ℹ️ Info (Blue)</option>
+              <option value="success">✅ Success (Green)</option>
+              <option value="warning">⚠️ Warning (Yellow)</option>
+              <option value="error">🚨 Alert (Red)</option>
+            </select>
+          </div>
+        </div>
+        <button class="save-btn" onclick="sendBroadcast()" style="background:linear-gradient(135deg,var(--pink),rgba(255,0,255,0.65));">📢 SABHI USERS KO BHEJO</button>
+      </div>
+      <div class="form-card">
+        <div class="fc-title">// 📋 PURANE MESSAGES</div>
+        <div id="broadcastHistoryList"><div style="color:var(--muted);font-size:0.82rem;">Loading...</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TICKET REPLY MODAL -->
+<div class="modal-overlay" id="ticketReplyModal">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-head" style="border-color:rgba(0,245,255,0.2);">
+      <span class="modal-head-title">// 💬 TICKET REPLY</span>
+      <button class="modal-x" onclick="closeModal('ticketReplyModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="ticketReplyInfo" style="background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.12);padding:1rem;margin-bottom:1rem;"></div>
+      <label style="font-family:'Orbitron',monospace;font-size:0.65rem;letter-spacing:2px;color:var(--cyan);display:block;margin-bottom:8px;">// REPLY LIKHO</label>
+      <textarea id="ticketReplyText" placeholder="User ko reply likho..." style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.18);color:var(--text);padding:12px;font-family:'Rajdhani',sans-serif;font-size:0.92rem;outline:none;resize:vertical;min-height:100px;margin-bottom:1rem;"></textarea>
+      <div style="display:flex;gap:10px;">
+        <button onclick="sendTicketReply()" style="flex:2;background:linear-gradient(135deg,var(--cyan),rgba(0,200,255,0.7));border:none;color:#000;padding:12px;font-family:'Orbitron',monospace;font-size:0.7rem;font-weight:700;letter-spacing:2px;cursor:pointer;">📨 SEND REPLY</button>
+        <button onclick="closeTicketFromModal()" style="flex:1;background:rgba(0,255,136,0.1);border:1px solid var(--green);color:var(--green);padding:12px;font-family:'Orbitron',monospace;font-size:0.65rem;cursor:pointer;">✓ CLOSE TICKET</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SEND KEY MODAL -->
+<div class="modal-overlay" id="sendKeyModal">
+  <div class="modal">
+    <div class="modal-head" style="border-color:rgba(255,229,0,0.2);">
+      <span class="modal-head-title" style="color:var(--yellow)">// 🔑 KEY DELIVER KARO</span>
+      <button class="modal-x" onclick="closeModal('sendKeyModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.12);padding:1rem;margin-bottom:1.2rem;">
+        <div style="font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:3px;color:var(--cyan);margin-bottom:0.8rem;">// CUSTOMER</div>
+        <div class="sk-info-row"><span class="sk-label">Username</span><span class="sk-val" id="sk-user" style="color:var(--cyan)">-</span></div>
+        <div class="sk-info-row"><span class="sk-label">Product</span><span class="sk-val" id="sk-product" style="color:var(--green)">-</span></div>
+        <div class="sk-info-row"><span class="sk-label">Plan</span>
+          <span class="sk-val" id="sk-plan" style="color:#00d4ff;font-weight:700;">-</span>
+        </div>
+        <div class="sk-info-row" id="sk-days-row"><span class="sk-label">Duration</span>
+          <span class="sk-val" id="sk-days" style="color:var(--yellow);">-</span>
+        </div>
+        <div class="sk-info-row" id="sk-type-row"><span class="sk-label">Type</span>
+          <span class="sk-val" id="sk-type" style="color:var(--pink);">-</span>
+        </div>
+        <div class="sk-info-row"><span class="sk-label">Email</span><span class="sk-val" id="sk-email">-</span></div>
+        <div class="sk-info-row" style="border:none"><span class="sk-label">Mobile</span><span class="sk-val" id="sk-mobile">-</span></div>
+      </div>
+      <!-- AUTO KEY STATUS -->
+      <div id="autoKeyBadge" style="display:none;background:rgba(0,255,136,0.08);border:1px solid var(--green);padding:10px 14px;font-size:0.82rem;color:var(--green);margin-bottom:1rem;font-family:'Orbitron',monospace;font-size:0.68rem;letter-spacing:2px;">
+        ✅ AUTO KEY ASSIGN HO GAYI — Pool se next key li gayi!
+      </div>
+      <div style="margin-bottom:1.2rem;">
+        <div style="font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:3px;color:var(--yellow);margin-bottom:0.6rem;">// KEY / FILE CONTENT</div>
+        <textarea id="sk-content" rows="3" style="width:100%;background:rgba(255,229,0,0.03);border:1px solid rgba(255,229,0,0.25);color:var(--text);padding:12px;font-family:'Orbitron',monospace;font-size:0.88rem;outline:none;resize:vertical;letter-spacing:1px;" placeholder="Key ya link yahan hai..."></textarea>
+      </div>
+      <button onclick="deliverKeyToUser()" id="deliverBtn" style="width:100%;background:linear-gradient(135deg,var(--yellow),rgba(255,200,0,0.8));border:none;color:#000;padding:14px;font-family:'Orbitron',monospace;font-size:0.82rem;font-weight:700;letter-spacing:2px;cursor:pointer;margin-bottom:0.8rem;">⚡ USER PANEL MEIN DELIVER KARO</button>
+      <div style="display:flex;gap:0.7rem;">
+        <button onclick="sendViaWhatsApp()" style="flex:1;background:rgba(37,211,102,0.1);border:1px solid #25d366;color:#25d366;padding:11px;font-family:'Orbitron',monospace;font-size:0.65rem;font-weight:700;cursor:pointer;">📱 WHATSAPP</button>
+        <button onclick="sendViaGmail()" style="flex:1;background:rgba(234,67,53,0.1);border:1px solid #ea4335;color:#ea4335;padding:11px;font-family:'Orbitron',monospace;font-size:0.65rem;font-weight:700;cursor:pointer;">📧 GMAIL</button>
+      </div>
+      <button onclick="closeModal('sendKeyModal')" style="width:100%;margin-top:0.8rem;background:transparent;border:1px solid var(--muted);color:var(--muted);padding:9px;font-family:'Orbitron',monospace;font-size:0.65rem;letter-spacing:2px;cursor:pointer;">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<!-- USER MODAL -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal">
+    <div class="modal-head"><span class="modal-head-title" style="color:var(--cyan)">// USER DETAILS</span><button class="modal-x" onclick="closeModal('userModal')">×</button></div>
+    <div class="modal-body" id="userModalBody"></div>
+  </div>
+</div>
+
+<!-- QUICK ADD KEYS MODAL -->
+<div class="modal-overlay" id="quickKeysModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-head-title" style="color:var(--yellow)">🔑 QUICK ADD KEYS — <span id="quickKeysTitle"></span></span>
+      <button class="modal-x" onclick="closeModal('quickKeysModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="quickKeysProdId"/>
+      <div style="font-size:0.75rem;color:var(--muted);margin-bottom:0.8rem;">// Ek line mein ek key likho</div>
+      <textarea id="quickKeysInput" rows="6" style="width:100%;background:rgba(255,229,0,0.03);border:1px solid rgba(255,229,0,0.25);color:var(--text);padding:12px;font-family:'Orbitron',monospace;font-size:0.78rem;outline:none;resize:vertical;letter-spacing:1px;" placeholder="KEY1-XXXXX-XXXXX&#10;KEY2-XXXXX-XXXXX&#10;KEY3-XXXXX-XXXXX"></textarea>
+      <button onclick="saveQuickKeys()" style="width:100%;margin-top:1rem;background:linear-gradient(135deg,var(--yellow),rgba(255,200,0,0.8));border:none;color:#000;padding:13px;font-family:'Orbitron',monospace;font-size:0.78rem;font-weight:700;letter-spacing:2px;cursor:pointer;">⚡ KEYS ADD KARO</button>
+      <button onclick="closeModal('quickKeysModal')" style="width:100%;margin-top:0.5rem;background:transparent;border:1px solid var(--muted);color:var(--muted);padding:9px;font-family:'Orbitron',monospace;font-size:0.65rem;letter-spacing:2px;cursor:pointer;">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">✓</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, push, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD2VLeCCDVaos6ZbppzC0-Osc3UMCqvwmU",
+  authDomain: "key-and-file-sale.firebaseapp.com",
+  databaseURL: "https://key-and-file-sale-default-rtdb.firebaseio.com",
+  projectId: "key-and-file-sale",
+  storageBucket: "key-and-file-sale.firebasestorage.app",
+  messagingSenderId: "758979123295",
+  appId: "1:758979123295:web:03fb628baa80059b50a3ea",
+  measurementId: "G-QWVFYF7KK1"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const PASS_KEY = 'nk_admin_pass';
+let currentOrderForDelivery = null;
+let selectedUserData = null;
+let allOrdersCache = {};
+let allUsersCache = {};
+let allDepositsCache = {};
+let allTicketsCache = {};
+let allProductsCache = {};
+let editingProductId = null;
+let currentKeyPool = [];
+let currentFunctions = [];
+let currentPlans = [];
+
+// ===== VAPID KEY (Firebase Console se lena hoga) =====
+// Steps: Firebase Console > Project Settings > Cloud Messaging > Web Push certificates > Generate key pair
+// Woh key yahan paste karo:
+const VAPID_KEY = 'YOUR_VAPID_KEY_HERE'; // <-- Firebase Console se replace karo
+
+let fcmToken = null;
+
+// ===== PUSH NOTIFICATION SETUP =====
+async function setupPushNotifications() {
+  try {
+    // Browser support check
+    if(!('Notification' in window)) {
+      console.log('Browser notifications support nahi karta');
+      return;
+    }
+    if(!('serviceWorker' in navigator)) {
+      console.log('Service Worker support nahi');
+      return;
+    }
+
+    // Permission maango
+    const permission = await Notification.requestPermission();
+    if(permission !== 'granted') {
+      console.log('Notification permission denied');
+      showToast('⚠ Notification permission do!', '#ffe500');
+      return;
+    }
+
+    // Service Worker register karo
+    const swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+    console.log('Service Worker registered:', swReg);
+
+    // FCM messaging init
+    if(VAPID_KEY === 'YOUR_VAPID_KEY_HERE') {
+      // VAPID key nahi hai — sirf basic browser notification use karo
+      console.log('VAPID key set nahi — basic notifications use ho rahi hain');
+      return;
+    }
+
+    const messaging = getMessaging(app);
+    
+    // FCM token lo
+    fcmToken = await getToken(messaging, { 
+      vapidKey: VAPID_KEY, 
+      serviceWorkerRegistration: swReg 
+    });
+    
+    if(fcmToken) {
+      console.log('FCM Token:', fcmToken);
+      // Token Firebase mein save karo
+      await set(ref(db, 'adminFCMToken'), { token: fcmToken, updatedAt: Date.now() });
+      showToast('✓ Push notifications ON!');
+    }
+
+    // Foreground messages
+    onMessage(messaging, (payload) => {
+      showLocalNotif(
+        payload.notification?.title || '🔔 CM MODS',
+        payload.notification?.body || 'Naya update!',
+        'order'
+      );
+    });
+
+  } catch(err) {
+    console.log('Push setup error:', err);
+    // Fallback: basic browser notification
+    if('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  }
+}
+
+// ===== LOCAL NOTIFICATION SHOW =====
+function showLocalNotif(title, body, type) {
+  // In-app toast
+  showToast(body.substring(0, 60), type==='deposit'?'#00ff88':type==='ticket'?'#00f5ff':'#ff00ff');
+  
+  // Browser popup notification (tab active ho ya na ho)
+  if('Notification' in window && Notification.permission === 'granted') {
+    const icons = { order:'📦', deposit:'💰', ticket:'💬' };
+    const icon = icons[type] || '🔔';
+    try {
+      const notif = new Notification(title, {
+        body: icon + ' ' + body,
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
+        tag: 'cmmods-' + Date.now(),
+        renotify: true,
+        requireInteraction: false,
+        silent: false
+      });
+      notif.onclick = function() {
+        window.focus();
+        notif.close();
+      };
+      // 5 sec baad auto close
+      setTimeout(() => notif.close(), 5000);
+    } catch(e) {
+      console.log('Notification show error:', e);
+    }
+  }
+}
+
+// ===== LOGIN =====
+window.doLogin = function() {
+  const p = document.getElementById('adminPass').value;
+  if(p === 'CM12') {
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('notifWrap').style.display='block';
+    startListeners(); loadSettings();
+    // FCM Push Notification Setup
+  setupPushNotifications();
+  } else {
+    document.getElementById('loginErr').style.display='block';
+    setTimeout(()=>document.getElementById('loginErr').style.display='none',3000);
+  }
+};
+window.doLogout = function(){
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('adminPass').value='';
+  document.getElementById('notifWrap').style.display='none';
+};
+
+// ===== CHANGE ADMIN PASSWORD =====
+window.changeAdminPass = function(){
+  const curr = document.getElementById('currPass').value;
+  const nw = document.getElementById('newPass').value;
+  const conf = document.getElementById('confPass').value;
+  const stored = 'CM12';
+  if(curr !== stored){showToast('⚠ Current password galat hai!','#ffe500');return;}
+  if(nw.length < 4){showToast('⚠ Min 4 characters chahiye!','#ffe500');return;}
+  if(nw !== conf){showToast('⚠ New passwords match nahi kar rahe!','#ffe500');return;}
+  localStorage.setItem(PASS_KEY, nw);
+  document.getElementById('currPass').value='';
+  document.getElementById('newPass').value='';
+  document.getElementById('confPass').value='';
+  showToast('✓ Password update ho gaya!');
+};
+
+// ===== REAL-TIME LISTENERS =====
+function startListeners(){
+  onValue(ref(db,'orders'), snap=>{ allOrdersCache=snap.exists()?snap.val():{};renderAll(); });
+  onValue(ref(db,'deposits'), snap=>{ allDepositsCache=snap.exists()?snap.val():{};renderAll(); });
+  onValue(ref(db,'tickets'), snap=>{ allTicketsCache=snap.exists()?snap.val():{};renderAll();renderCareTickets(); });
+  onValue(ref(db,'users'), snap=>{ allUsersCache=snap.exists()?snap.val():{};renderAll(); });
+  onValue(ref(db,'products'), snap=>{ allProductsCache=snap.exists()?snap.val():{};renderProducts(); });
+  onValue(ref(db,'adminNotifications'), snap=>{
+    const notifs=snap.exists()?Object.entries(snap.val()).map(([k,v])=>({...v,key:k})).sort((a,b)=>b.createdAt-a.createdAt):[];
+    renderAdminNotifs(notifs);
+  });
+}
+
+// ===== RENDER ALL =====
+function renderAll(){
+  const orders=Object.values(allOrdersCache).sort((a,b)=>b.createdAt-a.createdAt);
+  const deposits=Object.values(allDepositsCache).sort((a,b)=>b.createdAt-a.createdAt);
+  const tickets=Object.values(allTicketsCache).sort((a,b)=>b.createdAt-a.createdAt);
+  const users=Object.values(allUsersCache).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+
+  const pO=orders.filter(o=>o.status==='pending').length;
+  const pD=deposits.filter(d=>d.status==='pending').length;
+  const pT=tickets.filter(t=>t.status==='open').length;
+  const rev=orders.filter(o=>o.status==='completed').reduce((a,o)=>a+(o.amount||0),0);
+
+  document.getElementById('nb-orders').textContent=pO;
+  document.getElementById('nb-deposits').textContent=pD;
+  document.getElementById('nb-tickets').textContent=pT;
+  document.getElementById('st-orders').textContent=orders.length;
+  document.getElementById('st-pending').textContent=pO;
+  document.getElementById('st-revenue').textContent=rev;
+  document.getElementById('st-deps').textContent=pD;
+  document.getElementById('st-users').textContent=users.length;
+
+  // Dashboard orders
+  document.getElementById('dashOrdersTb').innerHTML=orders.slice(0,6).map(o=>`<tr>
+    <td><strong>${o.product}</strong></td>
+    <td style="color:var(--cyan)">${o.username||'-'}</td>
+    <td style="color:var(--green);font-family:'Orbitron',monospace">₹${o.amount}</td>
+    <td><span class="sb" style="font-size:0.5rem;${o.payMethod==='wallet'?'border:1px solid var(--green);color:var(--green)':'border:1px solid var(--cyan);color:var(--cyan)'}">${o.payMethod==='wallet'?'WALLET':'UPI'}</span></td>
+    <td><span class="sb s-${o.status}">${o.status}</span></td>
+    <td>${o.status==='pending'?`<button class="ab a-app" onclick="openDeliverModal('${o.id}',true)">✓ Approve</button><button class="ab a-rej" onclick="rejectOrder('${o.id}')">✗</button>`:`<button class="ab a-send" onclick="openDeliverModal('${o.id}',false)">🔑 Key</button>`}</td>
+  </tr>`).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:1.5rem">No orders yet</td></tr>';
+
+  document.getElementById('dashDepsTb').innerHTML=deposits.filter(d=>d.status==='pending').slice(0,5).map(d=>`<tr>
+    <td style="color:var(--cyan)">${d.username||d.email}</td>
+    <td style="color:var(--green);font-family:'Orbitron',monospace">₹${d.amount}</td>
+    <td>${d.method}</td>
+    <td style="font-family:'Orbitron',monospace;font-size:0.72rem">${d.utr}</td>
+    <td><span class="sb s-pending">PENDING</span></td>
+    <td><button class="ab a-app" onclick="approveDeposit('${d.id}')">✓ Approve</button><button class="ab a-rej" onclick="rejectDeposit('${d.id}')">✗</button></td>
+  </tr>`).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:1.5rem">No pending</td></tr>';
+
+  document.getElementById('ordersTb').innerHTML=orders.map(o=>{
+    // Plan details — seedha order se lo (ab save hota hai)
+    let planDetailsHtml='<span style="color:var(--muted);font-size:0.72rem;">—</span>';
+    if(o.planName){
+      // Pehle order mein se lo, fallback product plans se
+      let days=o.planDays||'';
+      let type=o.planType||'';
+      if((!days||!type)&&allProductsCache[o.productId]){
+        const plan=(allProductsCache[o.productId].plans||[]).find(pl=>pl.name===o.planName);
+        if(plan){ days=days||plan.days||''; type=type||plan.type||''; }
+      }
+      planDetailsHtml=`
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <span style="font-weight:700;font-size:0.8rem;color:#00d4ff;">${o.planName}</span>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;">
+            ${days?`<span style="font-size:0.62rem;background:rgba(0,245,255,0.12);border:1px solid rgba(0,245,255,0.35);color:var(--cyan);padding:2px 7px;white-space:nowrap;">📅 ${days} Days</span>`:''}
+            ${type?`<span style="font-size:0.62rem;background:rgba(255,0,255,0.12);border:1px solid rgba(255,0,255,0.35);color:var(--pink);padding:2px 7px;white-space:nowrap;">${type}</span>`:''}
+          </div>
+        </div>`;
+    }
+    return `<tr>
+    <td style="font-family:'Orbitron',monospace;font-size:0.62rem;color:var(--muted)">#${String(o.id).slice(-6)}</td>
+    <td><strong style="font-size:0.82rem;">${(o.product||'').split(' — ')[0]}</strong></td>
+    <td>${planDetailsHtml}</td>
+    <td style="color:var(--cyan)">${o.username||'-'}</td>
+    <td style="font-size:0.72rem">${o.mobile||'-'}</td>
+    <td style="color:var(--green);font-family:'Orbitron',monospace">₹${o.amount}</td>
+    <td><span class="sb" style="font-size:0.5rem;${o.payMethod==='wallet'?'border:1px solid var(--green);color:var(--green)':'border:1px solid var(--cyan);color:var(--cyan)'}">${o.payMethod==='wallet'?'WALLET':'UPI'}</span></td>
+    <td style="color:var(--muted);font-size:0.75rem">${o.time||'-'}</td>
+    <td><span class="sb s-${o.status}">${o.status}</span>${o.deliveryContent?'<span style="color:var(--green);font-size:0.6rem;margin-left:4px">✓</span>':''}</td>
+    <td>${o.status==='pending'?`<button class="ab a-app" onclick="openDeliverModal('${o.id}',true)">✓ Approve</button><button class="ab a-rej" onclick="rejectOrder('${o.id}')">✗</button>`:`<button class="ab a-send" onclick="openDeliverModal('${o.id}',false)">🔑 Key</button><button class="ab a-del" onclick="deleteOrder('${o.id}')">🗑</button>`}</td>
+  </tr>`;}).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:1.5rem">No orders</td></tr>';
+
+  document.getElementById('depositsTb').innerHTML=deposits.map(d=>`<tr>
+    <td style="font-family:'Orbitron',monospace;font-size:0.62rem;color:var(--muted)">#${String(d.id).slice(-6)}</td>
+    <td style="color:var(--cyan)">${d.username||'-'}</td>
+    <td style="font-size:0.72rem">${d.mobile||'-'}</td>
+    <td style="color:var(--green);font-family:'Orbitron',monospace">₹${d.amount}</td>
+    <td>${d.method}</td>
+    <td style="font-family:'Orbitron',monospace;font-size:0.7rem">${d.utr}</td>
+    <td style="color:var(--muted);font-size:0.75rem">${d.time||'-'}</td>
+    <td><span class="sb s-${d.status}">${d.status}</span></td>
+    <td>${d.status==='pending'?`<button class="ab a-app" onclick="approveDeposit('${d.id}')">✓</button><button class="ab a-rej" onclick="rejectDeposit('${d.id}')">✗</button>`:`<button class="ab a-del" onclick="deleteDeposit('${d.id}')">🗑</button>`}</td>
+  </tr>`).join('')||'<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:1.5rem">No deposits</td></tr>';
+
+  document.getElementById('ticketsTb').innerHTML=tickets.map(t=>`<tr>
+    <td style="font-family:'Orbitron',monospace;font-size:0.62rem;color:var(--muted)">#${String(t.id).slice(-6)}</td>
+    <td>${t.username||t.name}</td>
+    <td style="color:var(--cyan);font-size:0.78rem">${t.email}</td>
+    <td><span class="sb s-open" style="font-size:0.52rem">${t.type}</span></td>
+    <td style="color:var(--muted);max-width:180px;font-size:0.8rem">${(t.msg||'').substring(0,50)}...</td>
+    <td style="color:var(--muted);font-size:0.75rem">${t.time||'-'}</td>
+    <td><span class="sb s-${t.status}">${t.status}</span></td>
+    <td>${t.status==='open'?`<button class="ab a-close" onclick="closeTicket('${t.id}')">✓ Close</button>`:`<button class="ab a-del" onclick="deleteTicket('${t.id}')">🗑</button>`}</td>
+  </tr>`).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:1.5rem">No tickets</td></tr>';
+
+  document.getElementById('userCount').textContent=`Total: ${users.length}`;
+  document.getElementById('usersTb').innerHTML=users.map(u=>`<tr>
+    <td><strong style="color:var(--cyan)">${u.username}</strong></td>
+    <td style="font-size:0.8rem">${u.email}</td>
+    <td style="font-size:0.72rem">${u.mobile||'-'}</td>
+    <td style="color:var(--green);font-family:'Orbitron',monospace">₹${u.balance||0}</td>
+    <td style="color:var(--muted);font-size:0.78rem">${u.joinDate||'-'}</td>
+    <td><span class="sb ${u.banned?'s-rejected':'s-completed'}">${u.banned?'BANNED':'ACTIVE'}</span></td>
+    <td><button class="ab a-edit" onclick="openUserModal('${u.id}')">👁</button><button class="ab a-ban" onclick="toggleBan('${u.id}')">${u.banned?'Unban':'Ban'}</button></td>
+  </tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:1.5rem">No users</td></tr>';
+}
+
+// ===== PRODUCTS WITH IMAGE =====
+function renderProducts(){
+  const prods=Object.values(allProductsCache);
+  document.getElementById('productsTb').innerHTML=prods.map(p=>{
+    const keys=(p.keyPool||[]).filter(k=>!k.used);
+    const imgSrc=p.image||'';
+    const funcsHtml=(p.functions&&p.functions.length)?p.functions.map(f=>`<div style="font-size:0.68rem;color:var(--muted);">▶ ${f}</div>`).join(''):`<span style="color:var(--muted);font-size:0.72rem;">—</span>`;
+    const updateLinkHtml=p.updateLink?`<a href="${p.updateLink}" target="_blank" style="font-family:'Orbitron',monospace;font-size:0.58rem;color:var(--pink);border:1px solid var(--pink);padding:3px 8px;text-decoration:none;">🔄 LINK</a>`:`<span style="color:var(--muted);font-size:0.72rem;">—</span>`;
+    const keysHtml=`<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">
+      <span style="${keys.length<3?'color:var(--yellow)':'color:var(--green)'}">🔑 ${keys.length} keys</span>
+      <button onclick="quickAddKeys('${p.id}')" style="background:rgba(255,229,0,0.1);border:1px solid var(--yellow);color:var(--yellow);padding:3px 9px;font-family:'Orbitron',monospace;font-size:0.55rem;letter-spacing:1px;cursor:pointer;">+ ADD KEYS</button>
+    </div>`;
+    return `<tr>
+      <td>${imgSrc?`<img src="${imgSrc}" style="width:52px;height:38px;object-fit:cover;border:1px solid var(--border);" onerror="this.style.display='none'"/>`:'<span style="color:var(--muted);font-size:0.75rem">No img</span>'}</td>
+      <td style="font-size:1.4rem">${p.icon}</td>
+      <td><strong>${p.name}</strong></td>
+      <td><span class="sb ${p.type==='key'?'s-completed':'s-open'}">${p.type}</span></td>
+      <td style="font-family:'Orbitron',monospace;color:var(--cyan)">₹${p.price}</td>
+      <td style="max-width:150px;">${funcsHtml}</td>
+      <td>${keysHtml}</td>
+      <td>${updateLinkHtml}</td>
+      <td><button class="ab a-edit" onclick="editProd('${p.id}')">✎ Edit</button><button class="ab a-del" onclick="delProd('${p.id}')">🗑</button></td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:1.5rem">No products</td></tr>';
+}
+
+// ===== IMAGE UPLOAD =====
+window.previewProdImg = function(input){
+  const file=input.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    document.getElementById('pImgData').value=e.target.result;
+    document.getElementById('pImgPreview').src=e.target.result;
+    document.getElementById('pImgPreview').classList.add('show');
+    document.getElementById('pImgPlaceholder').style.display='none';
+    document.getElementById('pImgUrl').value='';
+  };
+  reader.readAsDataURL(file);
+};
+
+window.previewProdImgUrl = function(url){
+  if(!url)return;
+  document.getElementById('pImgPreview').src=url;
+  document.getElementById('pImgPreview').classList.add('show');
+  document.getElementById('pImgData').value='';
+  document.getElementById('pImgPlaceholder').style.display='none';
+};
+
+window.uploadBanner = function(input){
+  const file=input.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    document.getElementById('bannerPreview').src=e.target.result;
+    document.getElementById('bannerPreview').style.display='block';
+    document.getElementById('bannerUrl').value='';
+  };
+  reader.readAsDataURL(file);
+};
+
+window.removeBanner = async function(){
+  if(!confirm('Banner hata dein?')) return;
+  await update(ref(db,'settings'),{bannerImage:''});
+  document.getElementById('bannerPreview').src='';
+  document.getElementById('bannerPreview').style.display='none';
+  document.getElementById('bannerUrl').value='';
+  showToast('✓ Banner hata diya!');
+};
+
+window.saveBanner = async function(){
+  const urlInput=document.getElementById('bannerUrl').value.trim();
+  const previewSrc=document.getElementById('bannerPreview').src;
+  const bannerData = urlInput || previewSrc;
+  if(!bannerData||bannerData===''){showToast('⚠ Pehle banner select karo!','#ffe500');return;}
+  await update(ref(db,'settings'),{bannerImage:bannerData});
+  document.getElementById('bannerPreview').src=bannerData;
+  document.getElementById('bannerPreview').style.display='block';
+  showToast('✓ Banner save ho gaya!');
+};
+
+// ===== KEY POOL =====
+window.addKeysToPool = function(){
+  const raw=document.getElementById('keyPoolInput').value.trim();
+  if(!raw){showToast('⚠ Keys likho pehle!','#ffe500');return;}
+  const newKeys=raw.split('\n').map(k=>k.trim()).filter(k=>k.length>0);
+  newKeys.forEach(k=>{
+    if(!currentKeyPool.find(x=>x.value===k)){
+      currentKeyPool.push({value:k, used:false, addedAt:Date.now()});
+    }
+  });
+  document.getElementById('keyPoolInput').value='';
+  renderKeyPool();
+  showToast(`✓ ${newKeys.length} keys add ho gayi!`);
+};
+
+function renderKeyPool(){
+  const available=currentKeyPool.filter(k=>!k.used);
+  const used=currentKeyPool.filter(k=>k.used);
+  document.getElementById('keyPoolStats').textContent=`✓ ${available.length} available · ${used.length} used`;
+  document.getElementById('keyPoolList').innerHTML=currentKeyPool.length?currentKeyPool.map((k,i)=>`
+    <div class="key-item ${k.used?'used':'available'}">
+      <span>${k.value}</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="font-size:0.6rem;color:${k.used?'var(--muted)':'var(--green)'}">${k.used?'USED':'FREE'}</span>
+        ${!k.used?`<button class="key-del-btn" onclick="removeKeyFromPool(${i})">✕</button>`:''}
+      </div>
+    </div>`).join(''):'<div style="color:var(--muted);font-size:0.8rem;padding:0.5rem">Koi key nahi</div>';
+}
+
+window.removeKeyFromPool = function(idx){
+  currentKeyPool.splice(idx,1);
+  renderKeyPool();
+};
+
+// ===== PRODUCT FUNCTIONS =====
+function renderFuncList(){
+  const el=document.getElementById('funcList'); if(!el)return;
+  el.innerHTML=currentFunctions.length?currentFunctions.map((f,i)=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.1);margin-bottom:4px;">
+      <span style="font-size:0.82rem;color:var(--text);">▶ ${f}</span>
+      <button onclick="removeFunction(${i})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:0.8rem;padding:2px 6px;">✕</button>
+    </div>`).join(''):'<div style="color:var(--muted);font-size:0.78rem;padding:0.3rem;">Koi function nahi add hua</div>';
+}
+
+window.addFunction = function(){
+  const inp=document.getElementById('funcInput');
+  const val=inp.value.trim(); if(!val)return;
+  if(!currentFunctions.includes(val)) currentFunctions.push(val);
+  inp.value='';
+  renderFuncList();
+};
+
+window.removeFunction = function(idx){
+  currentFunctions.splice(idx,1);
+  renderFuncList();
+};
+
+// ===== PLANS =====
+function renderPlansList(){
+  const el=document.getElementById('plansList'); if(!el)return;
+  el.innerHTML=currentPlans.length?currentPlans.map((plan,i)=>{
+    const avail=(plan.keyPool||[]).filter(k=>!k.used).length;
+    const total=(plan.keyPool||[]).length;
+    return `<div style="background:rgba(0,255,136,0.03);border:1px solid rgba(0,255,136,0.15);margin-bottom:8px;overflow:hidden;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;flex-wrap:wrap;gap:6px;">
+        <div style="flex:1;">
+          <span style="font-size:0.88rem;color:var(--cyan);font-weight:700;">${plan.name}</span>
+          ${plan.days?`<span style="font-size:0.7rem;background:rgba(0,245,255,0.1);border:1px solid rgba(0,245,255,0.2);color:var(--cyan);padding:2px 7px;margin-left:6px;">${plan.days} Days</span>`:''}
+          ${plan.type?`<span style="font-size:0.7rem;background:rgba(255,0,255,0.08);border:1px solid rgba(255,0,255,0.2);color:var(--pink);padding:2px 7px;margin-left:4px;">${plan.type}</span>`:''}
+          <span style="font-family:'Orbitron',monospace;font-size:0.78rem;color:var(--green);margin-left:8px;">₹${plan.price}</span>
+          <span style="font-size:0.65rem;color:${avail<3?'var(--yellow)':'var(--muted)'};margin-left:8px;">🔑 ${avail}/${total}</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button onclick="togglePlanKeys(${i})" style="background:rgba(255,229,0,0.1);border:1px solid var(--yellow);color:var(--yellow);padding:5px 10px;font-family:'Orbitron',monospace;font-size:0.58rem;cursor:pointer;">🔑 KEYS</button>
+          <button onclick="removePlan(${i})" style="background:rgba(255,51,85,0.1);border:1px solid rgba(255,51,85,0.4);color:#ff3355;padding:5px 8px;font-size:0.7rem;cursor:pointer;border:none;">✕</button>
+        </div>
+      </div>
+      <div id="planKeys_${i}" style="display:none;border-top:1px solid rgba(0,255,136,0.12);background:rgba(0,0,0,0.2);padding:10px 12px;">
+        <div style="font-size:0.7rem;color:var(--muted);margin-bottom:8px;">// Keys for "${plan.name}" plan</div>
+        <div id="planKeyList_${i}" style="margin-bottom:8px;max-height:120px;overflow-y:auto;">
+          ${(plan.keyPool||[]).length?(plan.keyPool||[]).map(k=>`<div style="font-size:0.68rem;padding:3px 8px;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;justify-content:space-between;align-items:center;"><span style="font-family:'Orbitron',monospace;color:${k.used?'var(--muted)':'var(--yellow)'};word-break:break-all;">${k.value}</span><span style="font-size:0.6rem;color:${k.used?'#ff3355':'var(--green)'};margin-left:8px;flex-shrink:0;">${k.used?'USED':'FREE'}</span></div>`).join(''):'<div style="color:var(--muted);font-size:0.72rem;">Koi key nahi</div>'}
+        </div>
+        <textarea id="planKeyInput_${i}" placeholder="Keys paste karo (ek line mein ek)" style="width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(255,229,0,0.2);color:var(--text);padding:8px;font-family:'Orbitron',monospace;font-size:0.68rem;outline:none;resize:vertical;min-height:60px;letter-spacing:1px;box-sizing:border-box;"></textarea>
+        <button onclick="addPlanKeys(${i})" style="width:100%;margin-top:6px;background:rgba(255,229,0,0.1);border:1px solid var(--yellow);color:var(--yellow);padding:7px;font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:2px;cursor:pointer;">+ ADD KEYS</button>
+      </div>
+    </div>`;
+  }).join(''):'<div style="color:var(--muted);font-size:0.78rem;padding:0.3rem;">Koi plan nahi — plans add karo ya sirf price use hoga</div>';
+}
+
+window.togglePlanKeys=function(i){
+  const el=document.getElementById('planKeys_'+i);
+  if(el) el.style.display=el.style.display==='none'?'block':'none';
+};
+
+window.addPlanKeys=function(i){
+  const ta=document.getElementById('planKeyInput_'+i);
+  if(!ta)return;
+  const raw=ta.value.trim();
+  if(!raw){showToast('⚠ Keys paste karo!','#ffe500');return;}
+  const newKeys=raw.split('\n').map(k=>k.trim()).filter(k=>k.length>0).map(k=>({value:k,used:false,addedAt:Date.now()}));
+  if(!currentPlans[i].keyPool) currentPlans[i].keyPool=[];
+  currentPlans[i].keyPool=[...currentPlans[i].keyPool,...newKeys];
+  ta.value='';
+  showToast(`✓ ${newKeys.length} keys added to "${currentPlans[i].name}"!`);
+  renderPlansList();
+};
+
+window.addPlan = function(){
+  const name=document.getElementById('planName').value.trim();
+  const days=document.getElementById('planDays').value.trim();
+  const type=document.getElementById('planType').value;
+  const price=parseInt(document.getElementById('planPrice').value)||0;
+  if(!name||!price){showToast('⚠ Plan name aur price daalo!','#ffe500');return;}
+  currentPlans.push({name, days, type, price, keyPool:[]});
+  document.getElementById('planName').value='';
+  document.getElementById('planDays').value='';
+  document.getElementById('planType').value='';
+  document.getElementById('planPrice').value='';
+  renderPlansList();
+};
+
+window.removePlan = function(idx){
+  currentPlans.splice(idx,1);
+  renderPlansList();
+};
+
+// ===== SAVE PRODUCT =====
+window.saveProduct = async function(){
+  const name=document.getElementById('pName').value.trim();
+  const icon=document.getElementById('pIcon').value.trim();
+  if(!name||!icon){showToast('⚠ Name aur icon zaroori hai!','#ffe500');return;}
+
+  const imgData=document.getElementById('pImgData').value;
+  const imgUrl=document.getElementById('pImgUrl').value.trim();
+  // Edit mode mein agar naya image nahi choose kiya to purana rakho
+  let image = imgData || imgUrl || '';
+  if(!image && editingProductId && allProductsCache[editingProductId]){
+    image = allProductsCache[editingProductId].image || '';
+  }
+  const updateLink=document.getElementById('pUpdateLink').value.trim();
+
+  // Videos
+  const videos=[
+    document.getElementById('pVideo1').value.trim(),
+    document.getElementById('pVideo2').value.trim(),
+    document.getElementById('pVideo3').value.trim()
+  ].filter(v=>v.length>0);
+
+  // Agar edit ho raha hai to Firebase se existing keyPool lo
+  let finalKeyPool = currentKeyPool;
+  if(editingProductId && currentKeyPool.length === 0){
+    try{
+      const snap = await get(ref(db,`products/${editingProductId}`));
+      if(snap.exists() && snap.val().keyPool) finalKeyPool = snap.val().keyPool;
+    }catch(e){}
+  }
+
+  const availableCount = finalKeyPool.filter(k=>!k.used).length;
+
+  const pid=editingProductId||'prod_'+Date.now();
+  const prod={
+    id:pid, name, icon, image,
+    type:document.getElementById('pType').value,
+    price:parseInt(document.getElementById('pPrice').value)||0,
+    desc:document.getElementById('pDesc').value.trim(),
+    delivery:document.getElementById('pDelivery').value.trim(),
+    keyPool:finalKeyPool,
+    functions:currentFunctions,
+    plans:currentPlans,
+    videos:videos,
+    updateLink:updateLink,
+    stock:availableCount>0?availableCount:999,
+    updatedAt:Date.now()
+  };
+  await set(ref(db,`products/${pid}`),prod);
+  ['pName','pIcon','pPrice','pDesc','pDelivery','pImgData','pImgUrl','keyPoolInput','pUpdateLink','pVideo1','pVideo2','pVideo3'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('editPid').value='';
+  document.getElementById('pImgPreview').classList.remove('show');
+  document.getElementById('pImgPlaceholder').style.display='block';
+  editingProductId=null; currentKeyPool=[]; currentFunctions=[]; currentPlans=[];
+  renderKeyPool(); renderFuncList(); renderPlansList();
+  showToast('✓ Product saved!');
+  showPanel('products',null);
+};
+
+window.editProd = function(id){
+  const p=allProductsCache[id]; if(!p)return;
+  editingProductId=id;
+  currentKeyPool=p.keyPool||[];
+  currentFunctions=p.functions||[];
+  currentPlans=p.plans||[];
+  document.getElementById('pName').value=p.name;
+  document.getElementById('pIcon').value=p.icon;
+  document.getElementById('pType').value=p.type;
+  document.getElementById('pPrice').value=p.price;
+  document.getElementById('pDesc').value=p.desc||'';
+  document.getElementById('pDelivery').value=p.delivery||'';
+  document.getElementById('pUpdateLink').value=p.updateLink||'';
+  const vids=p.videos||[];
+  document.getElementById('pVideo1').value=vids[0]||'';
+  document.getElementById('pVideo2').value=vids[1]||'';
+  document.getElementById('pVideo3').value=vids[2]||'';
+  document.getElementById('editPid').value=id;
+  if(p.image){
+    document.getElementById('pImgPreview').src=p.image;
+    document.getElementById('pImgPreview').classList.add('show');
+    document.getElementById('pImgPlaceholder').style.display='none';
+    if(p.image.startsWith('http')) document.getElementById('pImgUrl').value=p.image;
+  }
+  renderKeyPool(); renderFuncList(); renderPlansList();
+  showPanel('addproduct',null);
+};
+
+window.delProd = async function(id){
+  if(!confirm('Delete?'))return;
+  await remove(ref(db,`products/${id}`));
+  showToast('🗑 Deleted');
+};
+
+// ===== QUICK ADD KEYS (product list se seedha) =====
+window.quickAddKeys = function(prodId){
+  document.getElementById('quickKeysProdId').value = prodId;
+  const p = allProductsCache[prodId];
+  document.getElementById('quickKeysTitle').textContent = p ? p.name : 'Product';
+  document.getElementById('quickKeysInput').value = '';
+  document.getElementById('quickKeysModal').classList.add('open');
+};
+
+window.saveQuickKeys = async function(){
+  const prodId = document.getElementById('quickKeysProdId').value;
+  const raw = document.getElementById('quickKeysInput').value.trim();
+  if(!raw){showToast('⚠ Keys likho pehle!','#ffe500');return;}
+  const newKeys = raw.split('\n').map(k=>k.trim()).filter(k=>k.length>0);
+  if(!newKeys.length){showToast('⚠ Valid keys nahi mili!','#ffe500');return;}
+
+  const p = allProductsCache[prodId]; if(!p)return;
+  const existingPool = p.keyPool||[];
+  newKeys.forEach(k=>{
+    if(!existingPool.find(x=>x.value===k)){
+      existingPool.push({value:k, used:false, addedAt:Date.now()});
+    }
+  });
+  const availableCount = existingPool.filter(k=>!k.used).length;
+  await update(ref(db,`products/${prodId}`),{keyPool:existingPool, stock:availableCount});
+  showToast(`✓ ${newKeys.length} keys add ho gayi!`);
+  closeModal('quickKeysModal');
+};
+
+// ===== DELIVER KEY MODAL — AUTO KEY ASSIGN =====
+window.openDeliverModal = async function(orderId, doApprove){
+  const order=allOrdersCache[orderId]; if(!order)return;
+
+  if(doApprove){
+    await update(ref(db,`orders/${orderId}`),{status:'completed',approvedAt:new Date().toLocaleString()});
+    await push(ref(db,`users/${order.userId}/notifications`),{
+      type:'order_approved',title:'✅ Order Approved!',
+      msg:`Aapka order "${order.product}" approve ho gaya!`,
+      orderId,time:Date.now(),timeStr:new Date().toLocaleString(),unread:true
+    });
+    showToast('✓ Order approved!');
+  }
+
+  currentOrderForDelivery={...order,id:orderId};
+
+  // ===== AUTO KEY ASSIGN FROM POOL =====
+  const prods=Object.values(allProductsCache);
+  const prod=prods.find(p=>p.name===order.product||p.id===order.productId);
+  let assignedKey='';
+  let autoAssigned=false;
+
+  // Pehle check karo — order mein planName hai? (plan-based order)
+  const orderPlanName=order.planName||(order.product.includes(' — ')?order.product.split(' — ')[1]:'');
+  if(orderPlanName&&prod?.plans&&prod.plans.length>0){
+    // Plan ke naam se match karo
+    const planIdx=prod.plans.findIndex(pl=>order.product.includes(pl.name)||pl.name===orderPlanName);
+    if(planIdx>=0){
+      const plan=prod.plans[planIdx];
+      const availKeys=(plan.keyPool||[]).filter(k=>!k.used);
+      if(availKeys.length>0){
+        assignedKey=availKeys[0].value;
+        autoAssigned=true;
+        const updatedPlanPool=plan.keyPool.map(k=>{
+          if(k.value===assignedKey&&!k.used) return {...k,used:true,usedAt:new Date().toLocaleString(),usedByOrder:orderId};
+          return k;
+        });
+        const updatedPlans=prod.plans.map((pl,i)=>i===planIdx?{...pl,keyPool:updatedPlanPool}:pl);
+        await update(ref(db,`products/${prod.id}`),{plans:updatedPlans});
+      }
+    }
+  }
+
+  // Agar plan key nahi mili, main keyPool try karo
+  if(!assignedKey && prod?.keyPool && prod.keyPool.length>0){
+    const availableKeys=prod.keyPool.filter(k=>!k.used);
+    if(availableKeys.length>0){
+      assignedKey=availableKeys[0].value;
+      autoAssigned=true;
+      const updatedPool=prod.keyPool.map(k=>{
+        if(k.value===assignedKey && !k.used) return {...k,used:true,usedAt:new Date().toLocaleString(),usedByOrder:orderId};
+        return k;
+      });
+      await update(ref(db,`products/${prod.id}`),{
+        keyPool:updatedPool,
+        stock:updatedPool.filter(k=>!k.used).length
+      });
+    }
+  }
+  if(!assignedKey) assignedKey=prod?.delivery||'';
+
+  document.getElementById('sk-user').textContent=order.username||order.email;
+  document.getElementById('sk-product').textContent=(order.product||'').split(' — ')[0];
+  document.getElementById('sk-email').textContent=order.email;
+  document.getElementById('sk-mobile').textContent=order.mobile||'N/A';
+  document.getElementById('sk-content').value=assignedKey;
+  document.getElementById('autoKeyBadge').style.display=autoAssigned?'block':'none';
+
+  // Plan details fill karo
+  const planEl=document.getElementById('sk-plan');
+  const daysEl=document.getElementById('sk-days');
+  const typeEl=document.getElementById('sk-type');
+  const daysRow=document.getElementById('sk-days-row');
+  const typeRow=document.getElementById('sk-type-row');
+  if(order.planName){
+    planEl.textContent=order.planName;
+    // Seedha order se lo — fallback product se
+    let days=order.planDays||'';
+    let type=order.planType||'';
+    if((!days||!type)&&prod?.plans){
+      const planInfo=prod.plans.find(pl=>pl.name===order.planName);
+      if(planInfo){ days=days||planInfo.days||''; type=type||planInfo.type||''; }
+    }
+    daysEl.textContent=days?days+' Days':'—';
+    typeEl.textContent=type||'—';
+    daysRow.style.display=days?'flex':'none';
+    typeRow.style.display=type?'flex':'none';
+  } else {
+    planEl.textContent='—';
+    daysRow.style.display='none'; typeRow.style.display='none';
+  }
+
+  document.getElementById('sendKeyModal').classList.add('open');
+};
+
+window.deliverKeyToUser = async function(){
+  const content=document.getElementById('sk-content').value.trim();
+  if(!content){showToast('⚠ Key ya link likho!','#ffe500');return;}
+  if(!currentOrderForDelivery)return;
+  document.getElementById('deliverBtn').disabled=true;
+  document.getElementById('deliverBtn').textContent='Delivering...';
+  try{
+    const deliveredAt=new Date().toLocaleString();
+    await update(ref(db,`orders/${currentOrderForDelivery.id}`),{
+      status:'completed',deliveryContent:content,deliveredAt
+    });
+    await push(ref(db,`users/${currentOrderForDelivery.userId}/notifications`),{
+      type:'key_delivered',title:'🔑 Aapki Key/File Deliver Ho Gayi!',
+      msg:`"${currentOrderForDelivery.product}" ki delivery ready hai!`,
+      deliveryContent:content,orderId:currentOrderForDelivery.id,
+      product:currentOrderForDelivery.product,
+      time:Date.now(),timeStr:deliveredAt,unread:true
+    });
+    showToast('✓ Key user panel mein deliver ho gayi!');
+    closeModal('sendKeyModal');
+  }catch(e){showToast('⚠ Error: '+e.message,'#ff3355');}
+  finally{document.getElementById('deliverBtn').disabled=false;document.getElementById('deliverBtn').textContent='⚡ USER PANEL MEIN DELIVER KARO';}
+};
+
+window.sendViaWhatsApp = function(){
+  const o=currentOrderForDelivery; if(!o)return;
+  const content=document.getElementById('sk-content').value||'Contact admin';
+  const mobile=(o.mobile||'').replace(/\D/g,'');
+  const msg=encodeURIComponent(`✅ *CM MODS - Order Delivered!*\n\nHello ${o.username||'Customer'},\n\nAapka order *${o.product}* complete ho gaya!\n\n🔑 *Delivery:*\n${content}\n\nDhanyawad!\n- CM MODS Store`);
+  window.open(mobile?`https://wa.me/${mobile}?text=${msg}`:`https://wa.me/?text=${msg}`,'_blank');
+};
+window.sendViaGmail = function(){
+  const o=currentOrderForDelivery; if(!o)return;
+  const content=document.getElementById('sk-content').value||'Contact admin';
+  const subj=encodeURIComponent(`CM MODS - Order Delivered: ${o.product}`);
+  const body=encodeURIComponent(`Hello ${o.username||'Customer'},\n\nOrder complete ho gaya!\n\nProduct: ${o.product}\nDelivery: ${content}\n\nDhanyawad!\n- CM MODS`);
+  window.open(`https://mail.google.com/mail/?view=cm&to=${o.email}&su=${subj}&body=${body}`,'_blank');
+};
+
+// ===== ORDER / DEPOSIT / TICKET ACTIONS =====
+window.rejectOrder=async function(id){
+  const o=allOrdersCache[id];
+  await update(ref(db,`orders/${id}`),{status:'rejected'});
+  if(o?.userId) await push(ref(db,`users/${o.userId}/notifications`),{type:'order_rejected',title:'❌ Order Rejected',msg:`"${o?.product}" reject ho gaya. Support se contact karo.`,time:Date.now(),timeStr:new Date().toLocaleString(),unread:true});
+  showToast('✗ Rejected');
+};
+window.deleteOrder=async function(id){await remove(ref(db,`orders/${id}`));showToast('🗑 Deleted');};
+window.approveDeposit=async function(depId){
+  const dep=allDepositsCache[depId]; if(!dep)return;
+  const uSnap=await get(ref(db,`users/${dep.userId}`));
+  if(uSnap.exists()){
+    const newBal=(uSnap.val().balance||0)+parseInt(dep.amount);
+    await update(ref(db,`users/${dep.userId}`),{balance:newBal});
+    await push(ref(db,`users/${dep.userId}/notifications`),{type:'deposit_approved',title:'💰 Deposit Approved!',msg:`₹${dep.amount} wallet mein add ho gaya! Balance: ₹${newBal}`,time:Date.now(),timeStr:new Date().toLocaleString(),unread:true});
+  }
+  await update(ref(db,`deposits/${depId}`),{status:'approved',approvedAt:new Date().toLocaleString()});
+  showToast(`✓ ₹${dep.amount} approved!`);
+};
+window.rejectDeposit=async function(id){await update(ref(db,`deposits/${id}`),{status:'rejected'});showToast('✗ Rejected');};
+window.deleteDeposit=async function(id){await remove(ref(db,`deposits/${id}`));showToast('🗑 Deleted');};
+window.closeTicket=async function(id){await update(ref(db,`tickets/${id}`),{status:'closed'});showToast('✓ Closed');};
+window.deleteTicket=async function(id){await remove(ref(db,`tickets/${id}`));showToast('🗑 Deleted');};
+
+// ===== ADMIN NOTIFICATIONS — DOT HATA JAO WHEN SEEN =====
+function renderAdminNotifs(notifs){
+  const unread=notifs.filter(n=>n.unread).length;
+  const countEl=document.getElementById('notifCount');
+  if(unread>0){countEl.textContent=unread;countEl.classList.add('show');}
+  else{countEl.textContent='';countEl.classList.remove('show');} // ← DOT HATA JAO
+  // In-app notification (tab khuli ho to)
+  if(unread>0 && 'Notification' in window && Notification.permission==='granted'){
+    const latest=notifs.find(n=>n.unread);
+    if(latest) showLocalNotif('🔔 CM MODS Admin', latest.msg, latest.type);
+  }
+  const list=document.getElementById('notifList');
+  if(!notifs.length){list.innerHTML='<div class="notif-empty">Koi notification nahi</div>';return;}
+  list.innerHTML=notifs.slice(0,20).map(n=>`
+    <div class="notif-item ${n.unread?'unread t-'+(n.type||'order'):''}" onclick="markNotifRead('${n.key}')">
+      <div class="ni-msg" style="${n.unread?'':'color:var(--muted)'}">${n.msg}</div>
+      <div class="ni-time">${n.timeStr||n.time||''}</div>
+    </div>`).join('');
+}
+
+window.toggleNotif = async function(){
+  document.getElementById('notifPanel').classList.toggle('open');
+  // Mark ALL as read when panel opens → dot hat jaayega
+  const snap=await get(ref(db,'adminNotifications'));
+  if(!snap.exists())return;
+  const updates={};
+  Object.entries(snap.val()).forEach(([k,v])=>{if(v.unread)updates[`adminNotifications/${k}/unread`]=false;});
+  if(Object.keys(updates).length) update(ref(db),updates);
+};
+
+window.markNotifRead=async function(key){
+  if(key) await update(ref(db,`adminNotifications/${key}`),{unread:false});
+};
+
+window.clearAdminNotifs=async function(){
+  await remove(ref(db,'adminNotifications'));
+  document.getElementById('notifPanel').classList.remove('open');
+};
+
+// ===== USER MODAL =====
+window.openUserModal=function(id){
+  const u=allUsersCache[id]; if(!u)return;
+  selectedUserData={...u,id};
+  const uOrders=Object.values(allOrdersCache).filter(o=>o.userId===id);
+  document.getElementById('userModalBody').innerHTML=`
+    <div class="user-detail-row"><span class="udl">Username</span><span class="udv" style="color:var(--cyan)">${u.username}</span></div>
+    <div class="user-detail-row"><span class="udl">Email</span><span class="udv">${u.email}</span></div>
+    <div class="user-detail-row"><span class="udl">Mobile</span><span class="udv">${u.mobile||'N/A'}</span></div>
+    <div class="user-detail-row"><span class="udl">Balance</span><span class="udv" style="color:var(--green)">₹${u.balance||0}</span></div>
+    <div class="user-detail-row"><span class="udl">Total Orders</span><span class="udv">${uOrders.length}</span></div>
+    <div class="user-detail-row"><span class="udl">Joined</span><span class="udv">${u.joinDate||'N/A'}</span></div>
+    <div class="user-detail-row" style="border:none"><span class="udl">Status</span><span class="udv"><span class="sb ${u.banned?'s-rejected':'s-completed'}">${u.banned?'BANNED':'ACTIVE'}</span></span></div>
+    <p style="font-family:'Orbitron',monospace;font-size:0.65rem;color:var(--cyan);margin-top:1.5rem;margin-bottom:0.5rem;letter-spacing:2px">// BALANCE ADD KARO</p>
+    <div class="balance-edit">
+      <input type="number" class="balance-input" id="manualBalance" placeholder="Amount (₹)"/>
+      <button class="balance-add-btn" onclick="addManualBalance()">+ ADD</button>
+    </div>`;
+  document.getElementById('userModal').classList.add('open');
+};
+window.addManualBalance=async function(){
+  const amt=parseInt(document.getElementById('manualBalance').value);
+  if(!amt||amt<=0){showToast('⚠ Valid amount dalo','#ffe500');return;}
+  const u=allUsersCache[selectedUserData.id];
+  const newBal=(u?.balance||0)+amt;
+  await update(ref(db,`users/${selectedUserData.id}`),{balance:newBal});
+  await push(ref(db,`users/${selectedUserData.id}/notifications`),{type:'deposit_approved',title:'💰 Balance Added!',msg:`Admin ne ₹${amt} add kiya! Balance: ₹${newBal}`,time:Date.now(),timeStr:new Date().toLocaleString(),unread:true});
+  showToast(`✓ ₹${amt} added!`);
+  closeModal('userModal');
+};
+window.toggleBan=async function(id){
+  const u=allUsersCache[id];
+  await update(ref(db,`users/${id}`),{banned:!u?.banned});
+  showToast(u?.banned?'✓ Unbanned':'⚠ Banned');
+};
+
+// ===== SETTINGS =====
+async function loadSettings(){
+  try{
+    const snap=await get(ref(db,'settings')); if(!snap.exists())return;
+    const s=snap.val();
+    if(s.upi) document.getElementById('sUPI').value=s.upi;
+    if(s.storeName) document.getElementById('sStoreName').value=s.storeName;
+    if(s.bankName) document.getElementById('sBankName').value=s.bankName;
+    if(s.bankAcc) document.getElementById('sBankAcc').value=s.bankAcc;
+    if(s.bankIFSC) document.getElementById('sBankIFSC').value=s.bankIFSC;
+    if(s.bankBank) document.getElementById('sBankBank').value=s.bankBank;
+    if(s.wa) document.getElementById('sWA').value=s.wa;
+    if(s.tg) document.getElementById('sTG').value=s.tg;
+    if(s.email) document.getElementById('sEmail').value=s.email;
+    if(s.supportHours&&document.getElementById('sSupportHours')) document.getElementById('sSupportHours').value=s.supportHours;
+    if(s.supportMsg&&document.getElementById('sSupportMsg')) document.getElementById('sSupportMsg').value=s.supportMsg;
+    if(s.faqs){adminFaqs=Array.isArray(s.faqs)?s.faqs:Object.values(s.faqs);renderAdminFaq();}
+    if(s.bannerImage){
+      document.getElementById('bannerPreview').src=s.bannerImage;
+      document.getElementById('bannerPreview').style.display='block';
+    }
+  }catch(e){}
+}
+window.saveSettings=async function(){await update(ref(db,'settings'),{upi:document.getElementById('sUPI').value.trim(),storeName:document.getElementById('sStoreName').value.trim()});showToast('✓ UPI saved!');};
+window.saveBankSettings=async function(){await update(ref(db,'settings'),{bankName:document.getElementById('sBankName').value.trim(),bankAcc:document.getElementById('sBankAcc').value.trim(),bankIFSC:document.getElementById('sBankIFSC').value.trim(),bankBank:document.getElementById('sBankBank').value.trim()});showToast('✓ Bank saved!');};
+window.saveContact=async function(){
+  await update(ref(db,'settings'),{
+    wa:document.getElementById('sWA').value.trim(),
+    tg:document.getElementById('sTG').value.trim(),
+    email:document.getElementById('sEmail').value.trim(),
+    supportHours:(document.getElementById('sSupportHours')||{}).value||'',
+    supportMsg:(document.getElementById('sSupportMsg')||{}).value||''
+  });
+  showToast('✓ Contact saved!');
+};
+
+// ===== REFERRAL SETTINGS =====
+window.saveReferralSettings = async function(){
+  const bonus=parseInt(document.getElementById('refBonusAmount').value)||50;
+  const status=document.getElementById('refProgramStatus').value;
+  await update(ref(db,'settings'),{referBonus:bonus, referStatus:status});
+  showToast('✓ Referral settings saved! Bonus: ₹'+bonus);
+};
+
+window.loadAllReferrals = async function(){
+  const tb=document.getElementById('referralsTb');
+  tb.innerHTML=`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem;">Loading...</td></tr>`;
+
+  try{
+    const [sSnap, uSnap]=await Promise.all([get(ref(db,'settings')), get(ref(db,'users'))]);
+    const referBonus=(sSnap.exists()&&sSnap.val().referBonus)||50;
+
+    // Load referral settings into form
+    if(sSnap.exists()){
+      if(sSnap.val().referBonus) document.getElementById('refBonusAmount').value=sSnap.val().referBonus;
+      if(sSnap.val().referStatus) document.getElementById('refProgramStatus').value=sSnap.val().referStatus;
+    }
+
+    if(!uSnap.exists()){tb.innerHTML=`<tr><td colspan="6" style="text-align:center;color:var(--muted);">Koi user nahi</td></tr>`;return;}
+    const users=uSnap.val();
+    const allRows=[];
+
+    Object.values(users).forEach(user=>{
+      const refList=user.referralsList?Object.values(user.referralsList):[];
+      refList.forEach(r=>{
+        allRows.push({referrer:user, referred:r, bonus:referBonus});
+      });
+    });
+
+    // Stats update
+    const paidCount=allRows.filter(r=>r.referred.bonusPaid).length;
+    document.getElementById('refStatTotal').textContent=allRows.length;
+    document.getElementById('refStatPaid').textContent='₹'+(paidCount*referBonus);
+    document.getElementById('refStatPending').textContent=allRows.filter(r=>!r.referred.bonusPaid).length;
+
+    if(allRows.length===0){
+      tb.innerHTML=`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem;">Abhi tak koi referral nahi</td></tr>`;
+      return;
+    }
+
+    tb.innerHTML=allRows.sort((a,b)=>(b.referred.joinedAt||0)-(a.referred.joinedAt||0)).map(row=>`
+      <tr>
+        <td>
+          <div style="font-weight:700;color:var(--cyan);">@${row.referrer.username}</div>
+          <div style="font-size:0.68rem;color:var(--muted);">Code: ${row.referrer.refCode||'—'}</div>
+        </td>
+        <td>
+          <div style="font-weight:600;">@${row.referred.username}</div>
+          <div style="font-size:0.68rem;color:var(--muted);">Joined: ${row.referred.joinedAt||'—'}</div>
+        </td>
+        <td style="font-size:0.78rem;">${row.referred.joinedAt||'—'}</td>
+        <td>
+          <span style="font-size:0.72rem;padding:3px 8px;background:${row.referred.bonusPaid?'rgba(0,255,136,0.1)':'rgba(255,229,0,0.1)'};border:1px solid ${row.referred.bonusPaid?'var(--green)':'var(--yellow)'};color:${row.referred.bonusPaid?'var(--green)':'var(--yellow)'};">
+            ${row.referred.bonusPaid?'✓ Purchase Ki':'⏳ Nahi Ki'}
+          </span>
+        </td>
+        <td>
+          <span style="font-family:'Orbitron',monospace;font-size:0.78rem;color:${row.referred.bonusPaid?'var(--green)':'var(--muted)'};">
+            ${row.referred.bonusPaid?'₹'+row.bonus+' PAID':'—'}
+          </span>
+        </td>
+        <td>
+          ${!row.referred.bonusPaid
+            ?`<button onclick="payReferralBonus('${row.referrer.id}','${row.referred.userId}',${row.bonus})" style="background:rgba(0,255,136,0.1);border:1px solid var(--green);color:var(--green);padding:5px 10px;font-family:'Orbitron',monospace;font-size:0.6rem;cursor:pointer;white-space:nowrap;">💰 PAY BONUS</button>`
+            :`<span style="font-size:0.7rem;color:var(--muted);">Done</span>`
+          }
+        </td>
+      </tr>`).join('');
+  }catch(e){
+    tb.innerHTML=`<tr><td colspan="6" style="text-align:center;color:var(--red);">Error: ${e.message}</td></tr>`;
+  }
+};
+
+window.payReferralBonus = async function(referrerId, referredUserId, bonus){
+  if(!confirm(`Referrer ko ₹${bonus} bonus dena hai?`))return;
+  try{
+    // Referrer ka balance badhao
+    const uSnap=await get(ref(db,`users/${referrerId}`));
+    if(!uSnap.exists()){showToast('⚠ User nahi mila!','#ffe500');return;}
+    const u=uSnap.val();
+    await update(ref(db,`users/${referrerId}`),{balance:(u.balance||0)+bonus, referrals:(u.referrals||0)+1});
+
+    // Referral entry mark as paid
+    const rSnap=await get(ref(db,`users/${referrerId}/referralsList`));
+    if(rSnap.exists()){
+      const entries=rSnap.val();
+      const key=Object.keys(entries).find(k=>entries[k].userId===referredUserId);
+      if(key) await update(ref(db,`users/${referrerId}/referralsList/${key}`),{bonusPaid:true, paidAt:new Date().toLocaleString()});
+    }
+
+    // Referrer ko notification
+    await push(ref(db,`users/${referrerId}/notifications`),{
+      title:'💰 Referral Bonus Mila!',
+      msg:`Aapke referral se ₹${bonus} wallet mein add ho gaya!`,
+      time:Date.now(), unread:true
+    });
+
+    showToast('✓ ₹'+bonus+' bonus paid! Balance updated.');
+    loadAllReferrals();
+  }catch(e){
+    showToast('⚠ Error: '+e.message,'#ff3355');
+  }
+};
+
+// ===== FAQ =====
+let adminFaqs = [];
+window.addFaqItem = function(){
+  const q=document.getElementById('faqQ').value.trim();
+  const a=document.getElementById('faqA').value.trim();
+  if(!q||!a){showToast('⚠ Question aur Answer dono likho!','#ffe500');return;}
+  adminFaqs.push({q,a});
+  document.getElementById('faqQ').value='';
+  document.getElementById('faqA').value='';
+  renderAdminFaq();
+};
+window.removeFaqItem = function(idx){
+  adminFaqs.splice(idx,1);
+  renderAdminFaq();
+};
+function renderAdminFaq(){
+  const el=document.getElementById('adminFaqList'); if(!el)return;
+  el.innerHTML=adminFaqs.length?adminFaqs.map((f,i)=>`
+    <div style="padding:10px 12px;background:rgba(0,245,255,0.02);border:1px solid rgba(0,245,255,0.1);margin-bottom:6px;display:flex;gap:10px;justify-content:space-between;align-items:flex-start;">
+      <div style="flex:1;">
+        <div style="font-weight:700;font-size:0.88rem;color:var(--text);margin-bottom:3px;">Q: ${f.q}</div>
+        <div style="color:var(--muted);font-size:0.8rem;">A: ${f.a}</div>
+      </div>
+      <button onclick="removeFaqItem(${i})" style="background:none;border:none;color:var(--red,#ff3355);cursor:pointer;font-size:1rem;padding:0 4px;flex-shrink:0;">✕</button>
+    </div>`).join(''):'<div style="color:var(--muted);font-size:0.8rem;padding:0.5rem;">Koi FAQ nahi — add karo</div>';
+}
+window.saveFAQ = async function(){
+  await update(ref(db,'settings'),{faqs:adminFaqs});
+  showToast('✓ FAQ saved!');
+};
+
+// ===== CARE TICKETS =====
+let ticketFilter='all';
+let currentTicketForReply=null;
+
+window.filterTickets=function(f){
+  ticketFilter=f;
+  ['all','open','closed'].forEach(x=>{
+    const btn=document.getElementById('tf-'+x);
+    if(btn){btn.style.background=x===f?'rgba(0,245,255,0.15)':'transparent';btn.style.color=x===f?'var(--cyan)':'var(--muted)';}
+  });
+  renderCareTickets();
+};
+
+function renderCareTickets(){
+  const el=document.getElementById('careTicketList'); if(!el)return;
+  const all=Object.values(allTicketsCache).sort((a,b)=>b.createdAt-a.createdAt);
+  const filtered=ticketFilter==='all'?all:all.filter(t=>t.status===ticketFilter);
+  if(!filtered.length){el.innerHTML='<div style="text-align:center;color:var(--muted);padding:2rem;font-size:0.82rem;">Koi ticket nahi</div>';return;}
+  el.innerHTML=filtered.map(t=>`
+    <div style="background:rgba(0,245,255,0.02);border:1px solid ${t.status==='open'?'rgba(0,245,255,0.2)':'rgba(255,255,255,0.06)'};padding:1rem 1.2rem;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.6rem;gap:10px;">
+        <div>
+          <div style="font-weight:700;font-size:0.9rem;color:var(--text);">${t.username||t.name||'User'} <span style="font-family:'Orbitron',monospace;font-size:0.58rem;color:var(--muted);">#${String(t.id).slice(-5)}</span></div>
+          <div style="font-size:0.75rem;color:var(--cyan);">${t.email}</div>
+          <div style="font-size:0.72rem;color:var(--muted);margin-top:2px;">${t.time||''}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
+          <span class="sb s-${t.status==='open'?'open':'completed'}">${t.status==='open'?'OPEN':'CLOSED'}</span>
+          <span style="font-size:0.6rem;border:1px solid rgba(255,229,0,0.4);color:var(--yellow);padding:2px 7px;">${t.type||'General'}</span>
+        </div>
+      </div>
+      <div style="background:rgba(255,255,255,0.03);border-left:2px solid rgba(0,245,255,0.3);padding:8px 12px;font-size:0.83rem;color:var(--muted);margin-bottom:0.8rem;">${t.msg||''}</div>
+      ${t.adminReply?`<div style="background:rgba(0,255,136,0.04);border-left:2px solid var(--green);padding:8px 12px;font-size:0.8rem;color:var(--green);margin-bottom:0.8rem;"><span style="font-family:'Orbitron',monospace;font-size:0.55rem;letter-spacing:1px;display:block;margin-bottom:3px;">ADMIN REPLY:</span>${t.adminReply}</div>`:''}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button onclick="openTicketReply('${t.id}')" style="background:rgba(0,245,255,0.08);border:1px solid var(--cyan);color:var(--cyan);padding:7px 14px;font-family:'Orbitron',monospace;font-size:0.6rem;cursor:pointer;">💬 REPLY</button>
+        ${t.status==='open'?`<button onclick="closeTicket('${t.id}')" style="background:rgba(0,255,136,0.08);border:1px solid var(--green);color:var(--green);padding:7px 14px;font-family:'Orbitron',monospace;font-size:0.6rem;cursor:pointer;">✓ CLOSE</button>`:''}
+        <button onclick="deleteTicket('${t.id}')" style="background:rgba(255,51,85,0.08);border:1px solid rgba(255,51,85,0.4);color:#ff3355;padding:7px 14px;font-family:'Orbitron',monospace;font-size:0.6rem;cursor:pointer;">🗑 DELETE</button>
+        ${t.mobile?`<a href="https://wa.me/${(t.mobile||'').replace(/\D/g,'')}" target="_blank" style="text-decoration:none;"><button style="background:rgba(37,211,102,0.08);border:1px solid rgba(37,211,102,0.4);color:#25d366;padding:7px 14px;font-family:'Orbitron',monospace;font-size:0.6rem;cursor:pointer;">📱 WA</button></a>`:''}
+      </div>
+    </div>`).join('');
+}
+
+window.openTicketReply=function(id){
+  const t=allTicketsCache[id]; if(!t)return;
+  currentTicketForReply=t;
+  document.getElementById('ticketReplyInfo').innerHTML=`
+    <div style="margin-bottom:6px;"><strong style="color:var(--cyan);">${t.username||t.name||'User'}</strong> <span style="color:var(--muted);font-size:0.75rem;">${t.email}</span></div>
+    <div style="font-size:0.72rem;border:1px solid rgba(255,229,0,0.3);color:var(--yellow);padding:3px 8px;display:inline-block;margin-bottom:8px;">${t.type||'General'}</div>
+    <div style="color:var(--muted);font-size:0.83rem;">${t.msg||''}</div>`;
+  document.getElementById('ticketReplyText').value=t.adminReply||'';
+  document.getElementById('ticketReplyModal').classList.add('open');
+};
+
+window.sendTicketReply=async function(){
+  const reply=document.getElementById('ticketReplyText').value.trim();
+  if(!reply||!currentTicketForReply){showToast('⚠ Reply likho!','#ffe500');return;}
+  const id=currentTicketForReply.id;
+  await update(ref(db,`tickets/${id}`),{adminReply:reply,repliedAt:new Date().toLocaleString()});
+  // User ko notification
+  if(currentTicketForReply.userId){
+    await push(ref(db,`users/${currentTicketForReply.userId}/notifications`),{
+      type:'ticket_reply',title:'💬 Ticket Reply Aayi!',
+      msg:`Support: "${reply.substring(0,80)}"`,
+      time:Date.now(),timeStr:new Date().toLocaleString(),unread:true
+    });
+  }
+  showToast('✓ Reply send ho gayi!');
+  closeModal('ticketReplyModal');
+};
+
+window.closeTicketFromModal=async function(){
+  if(!currentTicketForReply)return;
+  await update(ref(db,`tickets/${currentTicketForReply.id}`),{status:'closed'});
+  showToast('✓ Ticket closed');
+  closeModal('ticketReplyModal');
+};;
+
+
+// ===== BROADCAST MESSAGE =====
+window.sendBroadcast = async function(){
+  const title = document.getElementById('bcTitle').value.trim();
+  const msg = document.getElementById('bcMsg').value.trim();
+  const type = document.getElementById('bcType').value;
+  const link = document.getElementById('bcLink').value.trim();
+  if(!title || !msg){ showToast('⚠ Title aur message dono zaroori hain!','#ffe500'); return; }
+
+  const bcKey = 'bc_' + Date.now();
+  const bcData = {
+    id: bcKey,
+    title, msg, type, link,
+    time: new Date().toLocaleString(),
+    createdAt: Date.now(),
+    active: true
+  };
+  await set(ref(db, 'broadcast/' + bcKey), bcData);
+  document.getElementById('bcTitle').value = '';
+  document.getElementById('bcMsg').value = '';
+  document.getElementById('bcLink').value = '';
+  showToast('✅ Message sabhi users ko bhej diya!');
+  loadBroadcastHistory();
+};
+
+async function loadBroadcastHistory(){
+  const el = document.getElementById('broadcastHistoryList');
+  if(!el) return;
+  try{
+    const snap = await get(ref(db,'broadcast'));
+    if(!snap.exists()){ el.innerHTML='<div style="color:var(--muted);font-size:0.82rem;padding:1rem;">Koi message nahi bheja abhi tak</div>'; return; }
+    const list = Object.values(snap.val()).sort((a,b)=>b.createdAt-a.createdAt);
+    const colors = {info:'var(--cyan)',success:'var(--green)',warning:'var(--yellow)',error:'var(--red)'};
+    el.innerHTML = list.map(b=>`
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:1rem;border-bottom:1px solid var(--border);gap:1rem;">
+        <div style="flex:1;">
+          <div style="font-weight:700;color:${colors[b.type]||'var(--cyan)'};margin-bottom:3px;">${b.title}</div>
+          <div style="font-size:0.82rem;color:var(--muted);margin-bottom:4px;">${b.msg}</div>
+          <div style="font-size:0.68rem;color:var(--muted);">${b.time}</div>
+          ${b.link?`<a href="${b.link}" target="_blank" style="font-family:'Orbitron',monospace;font-size:0.62rem;color:var(--cyan);text-decoration:none;letter-spacing:1px;">🔗 ${b.link.length>40?b.link.substring(0,40)+'...':b.link}</a>`:''}
+        </div>
+        <button onclick="deleteBroadcast('${b.id}')" style="background:none;border:1px solid var(--red);color:var(--red);padding:5px 10px;font-family:'Orbitron',monospace;font-size:0.58rem;cursor:pointer;white-space:nowrap;">🗑 DELETE</button>
+      </div>`).join('');
+  }catch(e){ el.innerHTML='<div style="color:var(--muted);padding:1rem;">Error loading</div>'; }
+}
+
+window.deleteBroadcast = async function(id){
+  if(!confirm('Ye message delete karo?')) return;
+  await remove(ref(db,'broadcast/'+id));
+  showToast('🗑 Message deleted');
+  loadBroadcastHistory();
+};
+
+// ===== PANEL NAV =====
+window.showPanel=function(name,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  if(el) el.classList.add('active');
+  if(name==='addproduct'&&!editingProductId){currentKeyPool=[];currentFunctions=[];currentPlans=[];renderKeyPool();renderFuncList();renderPlansList();}
+  if(name==='referrals') loadAllReferrals();
+  if(name==='broadcast') loadBroadcastHistory();
+};
+window.closeModal=function(id){document.getElementById(id).classList.remove('open');};
+document.querySelectorAll('.modal-overlay').forEach(o=>{o.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});});
+document.addEventListener('click',e=>{if(!e.target.closest('#notifWrap'))document.getElementById('notifPanel').classList.remove('open');});
+window.showToast=function(msg,color='var(--green)'){const t=document.getElementById('toast');t.textContent=msg;t.style.borderColor=color;t.style.color=color;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3500);};
+</script>
+</body>
+</html>

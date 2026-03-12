@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CmKeys — Digital Store</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cyan:#00f5ff;--pink:#ff00ff;--green:#00ff88;--yellow:#ffe500;--red:#ff3355;--bg:#030609;--bg2:#080d14;--bg3:#0c1320;--border:rgba(0,245,255,0.12);--text:#dff4ff;--muted:#3d6070;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);font-family:'Rajdhani',sans-serif;color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,245,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,255,0.025) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0;}
+
+/* LOADING */
+.loading-screen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;}
+.loading-screen.hidden{display:none;}
+.loading-logo{font-family:'Orbitron',monospace;font-size:2rem;font-weight:900;color:var(--cyan);text-shadow:0 0 30px var(--cyan);letter-spacing:4px;}
+.loading-logo em{color:var(--pink);font-style:normal;}
+.loading-bar{width:200px;height:2px;background:rgba(0,245,255,0.1);position:relative;overflow:hidden;}
+.loading-bar::after{content:'';position:absolute;left:-60%;width:60%;height:100%;background:linear-gradient(90deg,transparent,var(--cyan),transparent);animation:loadSlide 1.2s infinite;}
+@keyframes loadSlide{to{left:160%;}}
+.loading-txt{font-family:'Orbitron',monospace;font-size:0.65rem;letter-spacing:3px;color:var(--muted);}
+
+/* AUTH */
+.auth-screen{position:fixed;inset:0;z-index:500;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:1rem;}
+.auth-screen.hidden{display:none;}
+.auth-box{background:var(--bg2);border:1px solid rgba(0,245,255,0.2);width:100%;max-width:420px;box-shadow:0 0 80px rgba(0,245,255,0.08);animation:fadeUp 0.4s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.auth-header{padding:2rem 2rem 1.5rem;text-align:center;border-bottom:1px solid var(--border);}
+.auth-logo{font-family:'Orbitron',monospace;font-size:1.6rem;font-weight:900;color:var(--cyan);text-shadow:0 0 20px var(--cyan);letter-spacing:4px;margin-bottom:4px;}
+.auth-logo em{color:var(--pink);font-style:normal;}
+.auth-tagline{color:var(--muted);font-size:0.72rem;letter-spacing:3px;text-transform:uppercase;}
+.auth-tabs{display:flex;border-bottom:1px solid var(--border);}
+.auth-tab{flex:1;padding:1rem;text-align:center;cursor:pointer;font-family:'Orbitron',monospace;font-size:0.72rem;letter-spacing:2px;color:var(--muted);border-bottom:2px solid transparent;transition:all 0.3s;}
+.auth-tab.active{color:var(--cyan);border-bottom-color:var(--cyan);background:rgba(0,245,255,0.03);}
+.auth-body{padding:1.8rem 2rem;}
+.auth-form{display:none;}
+.auth-form.active{display:block;animation:fadeUp 0.3s ease;}
+.fg{margin-bottom:1rem;}
+.fg label{display:block;font-size:0.68rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:5px;}
+.fg input{width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.15);color:var(--text);padding:11px 14px;font-family:'Rajdhani',sans-serif;font-size:0.95rem;outline:none;transition:all 0.3s;}
+.fg input:focus{border-color:var(--cyan);box-shadow:0 0 10px rgba(0,245,255,0.1);}
+.fg input::placeholder{color:var(--muted);}
+.terms-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:1.2rem;}
+.terms-row input[type=checkbox]{width:16px;height:16px;margin-top:2px;flex-shrink:0;accent-color:var(--cyan);cursor:pointer;}
+.terms-row label{font-size:0.8rem;color:var(--muted);line-height:1.5;cursor:pointer;}
+.terms-row label span{color:var(--cyan);text-decoration:underline;cursor:pointer;}
+.auth-btn{width:100%;background:linear-gradient(135deg,var(--cyan),rgba(0,245,255,0.7));border:none;color:#000;padding:13px;font-family:'Orbitron',monospace;font-size:0.8rem;font-weight:700;letter-spacing:3px;cursor:pointer;transition:all 0.3s;margin-bottom:1rem;}
+.auth-btn:hover{box-shadow:0 0 28px rgba(0,245,255,0.5);}
+.auth-btn:disabled{opacity:0.5;cursor:not-allowed;}
+.auth-err{background:rgba(255,51,85,0.08);border:1px solid rgba(255,51,85,0.3);color:var(--red);padding:10px 14px;font-size:0.8rem;letter-spacing:1px;margin-bottom:1rem;display:none;}
+.auth-err.show{display:block;}
+.auth-switch{text-align:center;color:var(--muted);font-size:0.82rem;}
+.auth-switch span{color:var(--cyan);cursor:pointer;font-weight:700;}
+
+/* TOPBAR */
+.topbar{position:sticky;top:0;z-index:200;background:rgba(3,6,9,0.97);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 1.5rem;}
+.logo{font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:900;color:var(--cyan);text-shadow:0 0 18px var(--cyan);letter-spacing:3px;}
+.logo em{color:var(--pink);font-style:normal;}
+.topbar-right{display:flex;align-items:center;gap:0.8rem;}
+.balance-chip{background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.25);padding:6px 12px;font-family:'Orbitron',monospace;font-size:0.68rem;color:var(--green);letter-spacing:2px;}
+.notif-bell-user{position:relative;cursor:pointer;font-size:1.3rem;padding:4px;}
+.notif-bell-user .ndot{position:absolute;top:-2px;right:-2px;width:16px;height:16px;background:var(--red);border-radius:50%;font-family:'Orbitron',monospace;font-size:0.55rem;color:#fff;display:none;align-items:center;justify-content:center;animation:pulse 1.5s infinite;}
+.notif-bell-user .ndot.on{display:flex;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,51,85,0.6);}50%{box-shadow:0 0 0 6px rgba(255,51,85,0);}}
+.user-chip{background:rgba(0,245,255,0.05);border:1px solid rgba(0,245,255,0.2);padding:6px 12px;font-family:'Orbitron',monospace;font-size:0.68rem;color:var(--cyan);letter-spacing:1px;cursor:pointer;position:relative;}
+.user-dropdown{position:absolute;top:calc(100% + 8px);right:0;background:var(--bg3);border:1px solid var(--border);min-width:160px;z-index:300;display:none;box-shadow:0 10px 40px rgba(0,0,0,0.6);}
+.user-dropdown.open{display:block;}
+.ud-item{padding:10px 16px;font-size:0.82rem;cursor:pointer;color:var(--muted);letter-spacing:1px;transition:all 0.2s;border-bottom:1px solid rgba(0,245,255,0.05);}
+.ud-item:hover{color:var(--cyan);background:rgba(0,245,255,0.03);}
+.ud-item.logout{color:var(--red);}
+.ud-item.logout:hover{background:rgba(255,51,85,0.05);}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:200;background:rgba(3,6,9,0.97);backdrop-filter:blur(24px);border-top:1px solid var(--border);display:flex;align-items:stretch;height:65px;}
+.bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:var(--muted);font-size:0.6rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;border-top:2px solid transparent;transition:all 0.25s;}
+.bnav-item .bicon{font-size:1.25rem;transition:transform 0.25s;}
+.bnav-item:hover{color:var(--cyan);}
+.bnav-item.active{color:var(--cyan);border-top-color:var(--cyan);}
+.bnav-item.active .bicon{transform:scale(1.15);}
+
+/* PAGE */
+.page-wrap{padding:1.5rem 1rem 90px;max-width:900px;margin:0 auto;position:relative;z-index:1;}
+.section{display:none;}
+.section.active{display:block;animation:fadeUp 0.35s ease;}
+.sec-header{margin-bottom:1.5rem;}
+.sec-title{font-family:'Orbitron',monospace;font-size:1.05rem;font-weight:900;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 12px rgba(0,245,255,0.35);}
+.sec-sub{color:var(--muted);font-size:0.78rem;letter-spacing:1.5px;margin-top:3px;}
+
+/* PRODUCTS */
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:1.2rem;}
+.prod-card{background:var(--bg2);border:1px solid var(--border);overflow:hidden;transition:all 0.35s;cursor:pointer;position:relative;}
+.prod-card::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:0;transition:opacity 0.3s;}
+.prod-card:hover{border-color:rgba(0,245,255,0.35);transform:translateY(-4px);box-shadow:0 16px 45px rgba(0,0,0,0.6);}
+.prod-card:hover::after{opacity:1;}
+.type-badge{position:absolute;top:10px;right:10px;font-family:'Orbitron',monospace;font-size:0.55rem;letter-spacing:2px;padding:3px 9px;}
+.tb-key{background:rgba(0,255,136,0.08);border:1px solid var(--green);color:var(--green);}
+.tb-file{background:rgba(255,0,255,0.08);border:1px solid var(--pink);color:var(--pink);}
+.prod-icon{padding:1.5rem 1.5rem 0.8rem;font-size:2.8rem;display:block;}
+.prod-body{padding:0 1.4rem 1.2rem;}
+.prod-name{font-family:'Orbitron',monospace;font-size:0.82rem;font-weight:700;letter-spacing:1px;margin-bottom:0.4rem;}
+.prod-desc{color:var(--muted);font-size:0.78rem;line-height:1.55;margin-bottom:0.8rem;}
+.prod-price{font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:700;color:var(--cyan);text-shadow:0 0 12px rgba(0,245,255,0.4);}
+.prod-footer{display:flex;align-items:center;justify-content:space-between;padding:0.8rem 1.4rem;border-top:1px solid rgba(0,245,255,0.07);}
+.stock-ok{color:var(--green);font-size:0.7rem;font-weight:700;letter-spacing:1px;}
+.stock-low{color:var(--yellow);font-size:0.7rem;font-weight:700;letter-spacing:1px;}
+.buy-btn{background:transparent;border:1px solid var(--cyan);color:var(--cyan);padding:7px 18px;font-family:'Orbitron',monospace;font-size:0.65rem;letter-spacing:2px;cursor:pointer;transition:all 0.3s;}
+.buy-btn:hover{background:var(--cyan);color:#000;box-shadow:0 0 16px var(--cyan);}
+.buy-btn-sm{padding:5px 12px;font-size:0.6rem;letter-spacing:1px;}
+.check-update-btn{background:transparent;border:1px solid var(--pink);color:var(--pink);padding:5px 10px;font-family:'Orbitron',monospace;font-size:0.58rem;letter-spacing:1px;cursor:pointer;transition:all 0.3s;white-space:nowrap;}
+.check-update-btn:hover{background:var(--pink);color:#fff;box-shadow:0 0 14px var(--pink);}
+
+/* DEPOSIT */
+.dep-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-bottom:1.5rem;}
+@media(max-width:580px){.dep-grid{grid-template-columns:1fr;}}
+.dep-card{background:var(--bg2);border:1px solid var(--border);padding:1.8rem;text-align:center;}
+.dep-card-title{font-family:'Orbitron',monospace;font-size:0.72rem;letter-spacing:3px;margin-bottom:1.2rem;}
+.dep-card.upi .dep-card-title{color:var(--cyan);}
+.dep-card.bank .dep-card-title{color:var(--yellow);}
+.qr-box{width:148px;height:148px;background:#fff;margin:0 auto 1rem;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.upi-id-box{background:rgba(0,245,255,0.04);border:1px solid rgba(0,245,255,0.2);padding:8px 14px;font-family:'Orbitron',monospace;font-size:0.75rem;color:var(--cyan);letter-spacing:2px;display:inline-block;cursor:pointer;transition:all 0.3s;margin-bottom:0.4rem;}
+.upi-id-box:hover{background:rgba(0,245,255,0.1);}
+.dep-note{color:var(--muted);font-size:0.72rem;letter-spacing:1px;}
+.bank-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+.bank-row:last-child{border:none;}
+.bank-label{color:var(--muted);font-size:0.76rem;}
+.bank-val{font-family:'Orbitron',monospace;font-size:0.72rem;color:var(--yellow);}
+.dep-form-card{background:var(--bg2);border:1px solid var(--border);padding:1.8rem;}
+.form-section-title{font-family:'Orbitron',monospace;font-size:0.68rem;letter-spacing:3px;color:var(--pink);margin-bottom:1.2rem;padding-bottom:0.5rem;border-bottom:1px solid rgba(255,0,255,0.15);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;}
+@media(max-width:480px){.form-row{grid-template-columns:1fr;}}
+.fg2{margin-bottom:0;}
+.fg2 label{display:block;font-size:0.67rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:5px;}
+.fg2 input,.fg2 select,.fg2 textarea{width:100%;background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.15);color:var(--text);padding:10px 13px;font-family:'Rajdhani',sans-serif;font-size:0.92rem;outline:none;transition:border-color 0.3s;}
+.fg2 input:focus,.fg2 select:focus,.fg2 textarea:focus{border-color:var(--cyan);}
+.fg2 select option{background:var(--bg3);}
+.fg2 textarea{resize:vertical;min-height:80px;}
+.submit-btn{width:100%;background:linear-gradient(135deg,var(--cyan),rgba(0,245,255,0.65));border:none;color:#000;padding:13px;font-family:'Orbitron',monospace;font-size:0.78rem;font-weight:700;letter-spacing:3px;cursor:pointer;transition:all 0.3s;margin-top:1rem;}
+.submit-btn:hover{box-shadow:0 0 28px rgba(0,245,255,0.5);transform:translateY(-2px);}
+.submit-btn.pink{background:linear-gradient(135deg,var(--pink),rgba(255,0,255,0.65));}
+.submit-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+
+/* PROFILE */
+.profile-card{background:var(--bg2);border:1px solid var(--border);padding:2rem;margin-bottom:1.5rem;}
+.profile-top{display:flex;gap:1.5rem;align-items:center;margin-bottom:1.5rem;}
+.profile-avatar{width:70px;height:70px;background:linear-gradient(135deg,var(--cyan),var(--pink));display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:1.8rem;font-weight:900;color:#000;flex-shrink:0;}
+.profile-info h2{font-family:'Orbitron',monospace;font-size:1rem;letter-spacing:2px;color:var(--cyan);margin-bottom:4px;}
+.profile-info p{color:var(--muted);font-size:0.82rem;}
+.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;padding-top:1.5rem;border-top:1px solid var(--border);}
+.pstat{text-align:center;}
+.pstat-val{font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:700;color:var(--cyan);}
+.pstat-label{font-size:0.68rem;color:var(--muted);letter-spacing:2px;margin-top:3px;}
+.orders-list{background:var(--bg2);border:1px solid var(--border);overflow:hidden;}
+.orders-header{padding:1rem 1.4rem;border-bottom:1px solid var(--border);font-family:'Orbitron',monospace;font-size:0.68rem;letter-spacing:3px;color:var(--cyan);display:flex;justify-content:space-between;align-items:center;}
+.order-item{padding:1rem 1.4rem;border-bottom:1px solid rgba(0,245,255,0.05);display:flex;justify-content:space-between;align-items:center;gap:1rem;}
+.order-item:last-child{border:none;}
+.order-prod{font-weight:700;font-size:0.88rem;margin-bottom:3px;}
+.order-time{color:var(--muted);font-size:0.75rem;}
+.order-amt{font-family:'Orbitron',monospace;font-size:0.9rem;color:var(--green);margin-bottom:3px;}
+.order-status{font-family:'Orbitron',monospace;font-size:0.58rem;letter-spacing:2px;padding:3px 8px;}
+.os-pending{background:rgba(255,229,0,0.08);border:1px solid var(--yellow);color:var(--yellow);}
+.os-completed{background:rgba(0,255,136,0.08);border:1px solid var(--green);color:var(--green);}
+.os-rejected{background:rgba(255,51,85,0.08);border:1px solid var(--red);color:var(--red);}
+
+/* INVITE */
+.invite-hero{background:linear-gradient(135deg,rgba(0,245,255,0.05),rgba(255,0,255,0.05));border:1px solid rgba(0,245,255,0.15);padding:2rem;text-align:center;margin-bottom:1.5rem;}
+.invite-hero-title{font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:900;margin-bottom:0.5rem;}
+.invite-hero-title span{color:var(--green);text-shadow:0 0 12px var(--green);}
+.invite-hero-sub{color:var(--muted);font-size:0.82rem;letter-spacing:1px;margin-bottom:1.5rem;}
+.ref-link-box{background:rgba(0,0,0,0.3);border:1px solid rgba(0,245,255,0.2);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:1rem;}
+.ref-link-txt{font-family:'Orbitron',monospace;font-size:0.68rem;color:var(--cyan);word-break:break-all;}
+.copy-btn{background:var(--cyan);border:none;color:#000;padding:8px 16px;font-family:'Orbitron',monospace;font-size:0.62rem;letter-spacing:2px;cursor:pointer;flex-shrink:0;transition:all 0.3s;}
+.share-btns{display:flex;gap:0.8rem;justify-content:center;flex-wrap:wrap;margin-top:1rem;}
+.share-btn{padding:9px 20px;font-family:'Orbitron',monospace;font-size:0.62rem;letter-spacing:2px;cursor:pointer;border:1px solid;background:transparent;transition:all 0.3s;}
+.share-wa{border-color:#25d366;color:#25d366;}.share-wa:hover{background:#25d366;color:#000;}
+.share-tg{border-color:#0088cc;color:#0088cc;}.share-tg:hover{background:#0088cc;color:#fff;}
+.invite-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem;}
+.istat{background:var(--bg2);border:1px solid var(--border);padding:1.2rem;text-align:center;}
+.istat-val{font-family:'Orbitron',monospace;font-size:1.5rem;font-weight:700;color:var(--cyan);}
+.istat-label{font-size:0.68rem;color:var(--muted);letter-spacing:2px;margin-top:3px;}
+
+/* SUPPORT */
+.support-channels{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;margin-bottom:1.5rem;}
+.support-card{background:var(--bg2);border:1px solid var(--border);padding:1.5rem;text-align:center;cursor:pointer;transition:all 0.3s;text-decoration:none;display:block;}
+.support-card:hover{transform:translateY(-4px);}
+.support-card.wa:hover{border-color:#25d366;}.support-card.tg:hover{border-color:#0088cc;}.support-card.em:hover{border-color:var(--cyan);}
+.support-icon{font-size:2.5rem;margin-bottom:0.8rem;display:block;}
+.support-name{font-family:'Orbitron',monospace;font-size:0.78rem;letter-spacing:2px;margin-bottom:0.3rem;}
+.support-card.wa .support-name{color:#25d366;}.support-card.tg .support-name{color:#0088cc;}.support-card.em .support-name{color:var(--cyan);}
+.support-detail{color:var(--muted);font-size:0.75rem;}
+.faq-item{background:var(--bg2);border:1px solid var(--border);margin-bottom:0.6rem;overflow:hidden;}
+.faq-q{padding:1rem 1.2rem;font-weight:700;font-size:0.88rem;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:background 0.3s;}
+.faq-q:hover{background:rgba(0,245,255,0.03);}
+.faq-arrow{color:var(--cyan);transition:transform 0.3s;}
+.faq-q.open .faq-arrow{transform:rotate(180deg);}
+.faq-a{padding:0;max-height:0;overflow:hidden;color:var(--muted);font-size:0.83rem;line-height:1.6;transition:all 0.3s;}
+.faq-a.open{padding:0 1.2rem 1rem;max-height:200px;}
+.ticket-form{background:var(--bg2);border:1px solid var(--border);padding:1.8rem;margin-top:1.5rem;}
+
+/* PAY OPTIONS */
+.pay-option{background:var(--bg2);border:1px solid var(--border);padding:1rem 1.2rem;margin-bottom:0.8rem;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:all 0.3s;}
+.pay-option:hover{border-color:rgba(0,245,255,0.35);background:rgba(0,245,255,0.03);}
+.pay-option.selected{border-color:var(--cyan);background:rgba(0,245,255,0.06);}
+.pay-option.disabled{opacity:0.4;cursor:not-allowed;}
+.pay-option-left{display:flex;align-items:center;gap:1rem;}
+.pay-icon{font-size:1.8rem;}
+.pay-title{font-family:'Orbitron',monospace;font-size:0.78rem;font-weight:700;letter-spacing:2px;margin-bottom:3px;}
+.pay-sub{color:var(--muted);font-size:0.76rem;}
+.pay-radio{width:18px;height:18px;border:2px solid var(--muted);border-radius:50%;flex-shrink:0;transition:all 0.3s;position:relative;}
+.pay-radio.active{border-color:var(--cyan);}
+.pay-radio.active::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:8px;height:8px;background:var(--cyan);border-radius:50%;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.88);backdrop-filter:blur(12px);z-index:999;display:none;align-items:center;justify-content:center;padding:1rem;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg3);border:1px solid rgba(0,245,255,0.25);max-width:460px;width:100%;box-shadow:0 0 60px rgba(0,245,255,0.1);animation:fadeUp 0.3s ease;max-height:90vh;overflow-y:auto;}
+.modal-head{padding:1.2rem 1.5rem;border-bottom:1px solid rgba(0,245,255,0.1);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg3);z-index:1;}
+.modal-head-title{font-family:'Orbitron',monospace;font-size:0.8rem;letter-spacing:2px;color:var(--cyan);}
+.modal-x{background:none;border:none;color:var(--muted);font-size:1.5rem;cursor:pointer;line-height:1;transition:color 0.3s;}
+.modal-x:hover{color:var(--pink);}
+.modal-body{padding:1.5rem;}
+.upi-pay-box{background:rgba(0,245,255,0.03);border:1px solid rgba(0,245,255,0.15);padding:1.5rem;text-align:center;margin-bottom:1.3rem;}
+.upi-pay-label{font-family:'Orbitron',monospace;font-size:0.62rem;letter-spacing:3px;color:var(--cyan);margin-bottom:1rem;display:block;}
+.upi-pay-qr{width:148px;height:148px;background:#fff;margin:0 auto 0.8rem;overflow:hidden;}
+.upi-pay-amount{font-family:'Orbitron',monospace;font-size:1.5rem;font-weight:700;color:var(--green);text-shadow:0 0 12px var(--green);display:block;margin-bottom:0.4rem;}
+.upi-pay-id{font-family:'Orbitron',monospace;font-size:0.72rem;color:var(--cyan);background:rgba(0,245,255,0.05);border:1px solid rgba(0,245,255,0.18);padding:7px 14px;display:inline-block;letter-spacing:2px;}
+.prod-preview{display:flex;gap:1rem;align-items:flex-start;margin-bottom:1.3rem;}
+.prod-preview-icon{font-size:2.5rem;}
+.prod-preview-info h3{font-family:'Orbitron',monospace;font-size:0.88rem;margin-bottom:3px;}
+.prod-preview-info p{color:var(--muted);font-size:0.78rem;}
+.success-box{text-align:center;padding:1.5rem 0;display:none;}
+.success-box .s-icon{font-size:3rem;display:block;margin-bottom:0.8rem;}
+.success-box h3{font-family:'Orbitron',monospace;color:var(--green);text-shadow:0 0 12px var(--green);margin-bottom:0.5rem;}
+.success-box p{color:var(--muted);font-size:0.83rem;}
+.terms-modal{background:var(--bg3);border:1px solid rgba(0,245,255,0.25);max-width:500px;width:100%;max-height:80vh;overflow:hidden;display:flex;flex-direction:column;}
+.terms-content{padding:1.5rem;overflow-y:auto;flex:1;color:var(--muted);font-size:0.85rem;line-height:1.8;}
+.terms-content h4{font-family:'Orbitron',monospace;font-size:0.75rem;color:var(--cyan);letter-spacing:2px;margin:1rem 0 0.5rem;}
+
+/* TOAST */
+.toast{position:fixed;bottom:80px;right:16px;z-index:9999;background:var(--bg3);border:1px solid var(--green);color:var(--green);padding:10px 18px;font-family:'Orbitron',monospace;font-size:0.7rem;letter-spacing:2px;box-shadow:0 0 18px rgba(0,255,136,0.2);transform:translateY(80px);opacity:0;transition:all 0.4s;pointer-events:none;max-width:280px;}
+.toast.show{transform:translateY(0);opacity:1;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--cyan);}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-logo">CM MODS<em>KEYS</em></div>
+  <div class="loading-bar"></div>
+  <div class="loading-txt">CONNECTING...</div>
+</div>
+
+<!-- AUTH -->
+<div class="auth-screen hidden" id="authScreen">
+  <div class="auth-box">
+    <div class="auth-header">
+      <div class="auth-logo">CM MODS<em>KEYS</em></div>
+      <div class="auth-tagline">Digital Products Store</div>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tab-login" onclick="switchTab('login')">LOGIN</div>
+      <div class="auth-tab" id="tab-signup" onclick="switchTab('signup')">SIGN UP</div>
+    </div>
+    <div class="auth-body">
+      <div class="auth-form active" id="form-login">
+        <div class="auth-err" id="loginErr"></div>
+        <div class="fg"><label>Username</label><input type="text" id="loginUser" placeholder="Enter username"/></div>
+        <div class="fg"><label>Password</label><input type="password" id="loginPass" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+        <button class="auth-btn" id="loginBtn" onclick="doLogin()">⚡ LOGIN</button>
+        <div class="auth-switch">Naya account? <span onclick="switchTab('signup')">Sign Up karo</span></div>
+      </div>
+      <div class="auth-form" id="form-signup">
+        <div class="auth-err" id="signupErr"></div>
+        <div class="fg"><label>Username</label><input type="text" id="suUser" placeholder="Choose a username"/></div>
+        <div class="fg"><label>Email Address</label><input type="email" id="suEmail" placeholder="you@email.com"/></div>
+        <div class="fg"><label>Mobile Number</label><input type="tel" id="suMobile" placeholder="+91 XXXXXXXXXX"/></div>
+        <div class="fg"><label>Password</label><input type="password" id="suPass" placeholder="Min 6 characters"/></div>
+        <div class="fg">
+          <label>Referral Code <span style="color:var(--muted);font-size:0.65rem;">(Optional)</span></label>
+          <input type="text" id="suRefCode" placeholder="Friend ka referral code daalo" style="text-transform:uppercase;"/>
+          <div id="refCodeStatus" style="font-size:0.72rem;margin-top:4px;"></div>
+        </div>
+        <div class="terms-row">
+          <input type="checkbox" id="termsCheck"/>
+          <label for="termsCheck">Main <span onclick="openTerms()">Terms & Conditions</span> se agree karta/karti hoon</label>
+        </div>
+        <button class="auth-btn" id="signupBtn" onclick="doSignup()">🚀 CREATE ACCOUNT</button>
+        <div class="auth-switch">Already account hai? <span onclick="switchTab('login')">Login karo</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="topbar">
+  <div class="logo">CM MODS<em>KEYS</em></div>
+  <div class="topbar-right">
+    <div class="balance-chip">₹ <span id="balanceAmt">0</span></div>
+    <div class="notif-bell-user" onclick="bellClick()" title="Notifications">
+      🔔<span class="ndot" id="userNotifDot"></span>
+    </div>
+    <div class="user-chip" onclick="toggleDropdown()">
+      👤 <span id="userNameTop">USER</span> ▾
+      <div class="user-dropdown" id="userDropdown">
+        <div class="ud-item" onclick="goSection('profile')">👤 My Profile</div>
+        <div class="ud-item" onclick="goSection('deposit')">💰 Deposit</div>
+        <div class="ud-item" onclick="goSection('invite')">👥 Invite & Earn</div>
+        <div class="ud-item logout" onclick="doLogout()">⏻ Logout</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-wrap">
+  <!-- KEYS -->
+  <div class="section active" id="sec-keys">
+    <!-- STORE BANNER -->
+    <div style="margin-bottom:1.2rem;overflow:hidden;border:1px solid var(--border);display:none;" id="bannerWrap">
+      <img id="storeBanner" src="" style="width:100%;max-height:180px;object-fit:cover;display:none;" alt="Store Banner" onload="document.getElementById('bannerWrap').style.display='block'"/>
+    </div>
+    <div class="sec-header"><div class="sec-title">// LICENSE KEYS</div><div class="sec-sub">Genuine software keys</div></div>
+    <div class="prod-grid" id="keysGrid"></div>
+  </div>
+  <!-- FILES -->
+  <div class="section" id="sec-files">
+    <div class="sec-header"><div class="sec-title">// DIGITAL FILES</div><div class="sec-sub">eBooks, templates, courses</div></div>
+    <div class="prod-grid" id="filesGrid"></div>
+  </div>
+  <!-- DEPOSIT -->
+  <div class="section" id="sec-deposit">
+    <div class="sec-header"><div class="sec-title">// DEPOSIT</div><div class="sec-sub">Add balance to wallet</div></div>
+    <div class="dep-grid">
+      <div class="dep-card upi">
+        <div class="dep-card-title">⚡ UPI PAYMENT</div>
+        <div class="qr-box"><img id="depQR" src="" width="144" height="144" alt="QR"/></div>
+        <div class="upi-id-box" onclick="copyUPI()" id="depUpiId">yourname@upi</div><br>
+        <div class="dep-note">Tap to copy UPI ID</div>
+      </div>
+      <div class="dep-card bank">
+        <div class="dep-card-title">🏦 BANK TRANSFER</div>
+        <div class="bank-row"><span class="bank-label">Account Name</span><span class="bank-val" id="bankName">CmKeys</span></div>
+        <div class="bank-row"><span class="bank-label">Account No.</span><span class="bank-val" id="bankAcc">XXXXXXXXXXXX</span></div>
+        <div class="bank-row"><span class="bank-label">IFSC Code</span><span class="bank-val" id="bankIFSC">XXXXXXXXXX</span></div>
+        <div class="bank-row"><span class="bank-label">Bank</span><span class="bank-val" id="bankBank">Your Bank</span></div>
+      </div>
+    </div>
+    <div class="dep-form-card">
+      <div class="form-section-title">// SUBMIT PAYMENT PROOF</div>
+      <div class="form-row">
+        <div class="fg2"><label>Amount (₹)</label><input type="number" id="depAmt" placeholder="500"/></div>
+        <div class="fg2"><label>Payment Method</label><select id="depMethod"><option>UPI</option><option>Bank Transfer</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="fg2"><label>Your Email</label><input type="email" id="depEmail" placeholder="auto-filled"/></div>
+        <div class="fg2"><label>UTR / Transaction ID</label><input type="text" id="depUTR" placeholder="Transaction ID"/></div>
+      </div>
+      <button class="submit-btn" onclick="submitDeposit()">⚡ SUBMIT DEPOSIT REQUEST</button>
+    </div>
+  </div>
+  <!-- INVITE -->
+  <div class="section" id="sec-invite">
+    <div class="sec-header"><div class="sec-title">// INVITE & EARN</div><div class="sec-sub" id="invSubtitle">Refer friends, earn ₹50 per referral</div></div>
+    <div class="invite-stats">
+      <div class="istat"><div class="istat-val" id="invTotal">0</div><div class="istat-label">INVITED</div></div>
+      <div class="istat"><div class="istat-val" id="invEarned" style="color:var(--green)">₹0</div><div class="istat-label">EARNED</div></div>
+      <div class="istat"><div class="istat-val" id="invPending" style="color:var(--yellow)">₹50</div><div class="istat-label">PER REFER</div></div>
+    </div>
+    <div class="invite-hero">
+      <div class="invite-hero-title">Invite & Earn <span id="invBonusAmt">₹50</span> Per Referral</div>
+      <div class="invite-hero-sub">Dost purchase kare to aapko wallet bonus milega</div>
+      <div class="ref-link-box">
+        <div class="ref-link-txt" id="refLinkTxt">cmkeys.netlify.app/?ref=LOADING</div>
+        <button class="copy-btn" onclick="copyRefLink()">COPY</button>
+      </div>
+      <div style="margin-top:8px;background:rgba(0,245,255,0.05);border:1px solid rgba(0,245,255,0.15);padding:8px 14px;display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:0.75rem;color:var(--muted);">Aapka Referral Code:</span>
+        <span id="myRefCode" style="font-family:'Orbitron',monospace;font-size:0.88rem;color:var(--cyan);font-weight:700;letter-spacing:2px;">---</span>
+      </div>
+      <div class="share-btns">
+        <button class="share-btn share-wa" onclick="shareWA()">📱 WhatsApp</button>
+        <button class="share-btn share-tg" onclick="shareTG()">✈️ Telegram</button>
+      </div>
+    </div>
+
+    <!-- Referred Users List -->
+    <div style="margin-top:1.5rem;">
+      <div style="font-family:'Orbitron',monospace;font-size:0.72rem;letter-spacing:2px;color:var(--cyan);margin-bottom:0.8rem;padding-bottom:6px;border-bottom:1px solid rgba(0,245,255,0.12);">👥 MERE REFERRED USERS</div>
+      <div id="myReferralsList">
+        <div style="text-align:center;color:var(--muted);padding:2rem;font-size:0.8rem;">Loading...</div>
+      </div>
+    </div>
+  </div>
+  <!-- SUPPORT -->
+  <div class="section" id="sec-support">
+    <div class="sec-header"><div class="sec-title">// SUPPORT</div></div>
+
+    <!-- Support message -->
+    <div id="supportMsgBox" style="display:none;background:rgba(0,245,255,0.04);border:1px solid rgba(0,245,255,0.18);padding:12px 16px;margin-bottom:1.2rem;border-left:3px solid var(--cyan);">
+      <div style="font-size:0.85rem;color:var(--text);" id="supportMsgText"></div>
+      <div style="font-size:0.75rem;color:var(--cyan);margin-top:4px;" id="supportHoursText"></div>
+    </div>
+
+    <div class="support-channels">
+      <a class="support-card wa" id="waLink" href="#" target="_blank"><span class="support-icon">📱</span><div class="support-name">WHATSAPP</div><div class="support-detail" id="waNum">+91 XXXXXXXXXX</div></a>
+      <a class="support-card tg" id="tgLink" href="#" target="_blank"><span class="support-icon">✈️</span><div class="support-name">TELEGRAM</div><div class="support-detail" id="tgHandle">@Support</div></a>
+      <a class="support-card em" id="emLink" href="#" target="_blank"><span class="support-icon">📧</span><div class="support-name">EMAIL</div><div class="support-detail" id="supportEmail"><span class="__cf_email__" data-cfemail="1b686e6b6b74696f5b7e637a766b777e35787476">[email&#160;protected]</span></div></a>
+    </div>
+
+    <!-- Ticket Form -->
+    <div class="ticket-form">
+      <div class="form-section-title">// RAISE A TICKET</div>
+      <div class="form-row">
+        <div class="fg2"><label>Name</label><input type="text" id="ticketName" placeholder="Aapka naam"/></div>
+        <div class="fg2"><label>Email</label><input type="email" id="ticketEmail" placeholder="auto-filled"/></div>
+      </div>
+      <div class="fg2" style="margin-bottom:1rem"><label>Issue Type</label>
+        <select id="ticketType">
+          <option>Key not working</option>
+          <option>File not received</option>
+          <option>Payment issue</option>
+          <option>Refund request</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="fg2"><label>Message</label><textarea id="ticketMsg" placeholder="Apni problem detail mein batao..."></textarea></div>
+      <button class="submit-btn pink" onclick="submitTicket()">💬 SEND TICKET</button>
+    </div>
+
+    <!-- My Tickets -->
+    <div style="margin-top:1.5rem;" id="myTicketsBox" style="display:none;">
+      <div class="form-section-title">// MERI TICKETS</div>
+      <div id="myTicketsList"></div>
+    </div>
+
+    <!-- FAQ -->
+    <div style="margin-top:1.5rem"><div class="form-section-title">// FAQ</div><div id="faqList"></div></div>
+  </div>
+  <!-- PROFILE -->
+  <div class="section" id="sec-profile">
+    <div class="sec-header"><div class="sec-title">// MY PROFILE</div></div>
+    <div class="profile-card">
+      <div class="profile-top">
+        <div class="profile-avatar" id="profileAvatar">N</div>
+        <div class="profile-info"><h2 id="profileName">USERNAME</h2><p id="profileEmail">email</p><p id="profileMobile" style="margin-top:2px">mobile</p></div>
+      </div>
+      <div class="profile-stats">
+        <div class="pstat"><div class="pstat-val" id="profileOrders">0</div><div class="pstat-label">ORDERS</div></div>
+        <div class="pstat"><div class="pstat-val" id="profileBalance" style="color:var(--green)">₹0</div><div class="pstat-label">BALANCE</div></div>
+        <div class="pstat"><div class="pstat-val" id="profileReferrals">0</div><div class="pstat-label">REFERRALS</div></div>
+      </div>
+    </div>
+    <!-- NOTIFICATIONS -->
+    <div class="orders-list" id="notifBox" style="margin-bottom:1.2rem;display:none;">
+      <div class="orders-header">// 🔔 NOTIFICATIONS <button onclick="clearUserNotifs()" style="background:none;border:none;color:var(--muted);font-size:0.7rem;cursor:pointer;font-family:'Rajdhani',sans-serif;">CLEAR</button></div>
+      <div id="userNotifList"></div>
+    </div>
+    <!-- DELIVERED KEYS -->
+    <div class="orders-list" id="deliveredKeysBox" style="margin-bottom:1.2rem;display:none;">
+      <div class="orders-header" style="color:var(--yellow)">// 🔑 MERI DELIVERED KEYS / FILES</div>
+      <div id="deliveredKeysList"></div>
+    </div>
+    <!-- ORDERS -->
+    <div class="orders-list">
+      <div class="orders-header">// MY ORDERS</div>
+      <div id="myOrdersList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MY KEYS SECTION -->
+<div class="section" id="sec-mykeys">
+  <div class="sec-header"><div class="sec-title">// 🗝️ MY KEYS &amp; FILES</div><div class="sec-sub">Tumhari sabhi kharidi hui keys aur files</div></div>
+  <div id="myKeysContainer"><div style="text-align:center;color:var(--muted);padding:3rem;font-size:0.82rem;">Loading...</div></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="bnav-item active" id="bnav-keys" onclick="goSection('keys')"><span class="bicon">🔑</span>KEYS</div>
+  <div class="bnav-item" id="bnav-files" onclick="goSection('files')"><span class="bicon">📁</span>FILES</div>
+  <div class="bnav-item" id="bnav-deposit" onclick="goSection('deposit')"><span class="bicon">💰</span>DEPOSIT</div>
+  <div class="bnav-item" id="bnav-invite" onclick="goSection('invite')"><span class="bicon">👥</span>INVITE</div>
+  <div class="bnav-item" id="bnav-support" onclick="goSection('support')"><span class="bicon">💬</span>SUPPORT</div>
+  <div class="bnav-item" id="bnav-mykeys" onclick="goSection('mykeys')"><span class="bicon">🗝️</span>MY KEYS</div>
+</div>
+
+<!-- PLANS MODAL -->
+<div class="modal-overlay" id="plansModal">
+  <div class="modal" style="max-width:420px;background:#0a0a14;border:1px solid rgba(99,51,255,0.4);box-shadow:0 0 60px rgba(120,40,200,0.2);">
+    <div class="modal-head" style="background:linear-gradient(135deg,rgba(124,58,237,0.2),rgba(236,72,153,0.15));border-bottom:1px solid rgba(99,51,255,0.3);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="plansModalIcon" style="font-size:1.5rem;">🔑</span>
+        <span id="plansModalTitle" style="font-family:'Orbitron',monospace;font-size:0.82rem;font-weight:700;color:#fff;letter-spacing:2px;"></span>
+      </div>
+      <button class="modal-x" onclick="closeModal('plansModal')">×</button>
+    </div>
+    <div style="padding:0.8rem 1rem;background:linear-gradient(135deg,rgba(124,58,237,0.12),rgba(236,72,153,0.08));border-bottom:1px solid rgba(255,255,255,0.06);">
+      <div style="font-family:'Orbitron',monospace;font-size:0.65rem;letter-spacing:3px;color:#a78bfa;">🛒 BUY RESELLER KEY</div>
+    </div>
+    <div id="plansList" style="max-height:70vh;overflow-y:auto;"></div>
+    <div style="padding:0.8rem 1rem;border-top:1px solid rgba(255,255,255,0.06);">
+      <button onclick="closeModal('plansModal')" style="width:100%;background:transparent;border:1px solid rgba(255,255,255,0.15);color:var(--muted);padding:10px;font-family:'Orbitron',monospace;font-size:0.65rem;letter-spacing:2px;cursor:pointer;">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<!-- BUY MODAL -->
+<div class="modal-overlay" id="buyModal">
+  <div class="modal">
+    <div class="modal-head"><span class="modal-head-title">// CHECKOUT</span><button class="modal-x" onclick="closeModal('buyModal')">×</button></div>
+    <div class="modal-body">
+      <div id="checkoutStep1">
+        <div class="prod-preview"><span class="prod-preview-icon" id="mIcon">🔑</span><div class="prod-preview-info"><h3 id="mName">Product</h3><p id="mDesc">Description</p></div></div>
+        <div style="font-family:'Orbitron',monospace;font-size:0.68rem;letter-spacing:3px;color:var(--muted);margin-bottom:1rem;">// PAYMENT METHOD CHUNO</div>
+        <div class="pay-option" id="walletOption" onclick="selectPayMethod('wallet')">
+          <div class="pay-option-left"><span class="pay-icon">💰</span><div><div class="pay-title">WALLET BALANCE</div><div class="pay-sub">Balance: <span id="walletBalanceShow" style="color:var(--green);font-family:'Orbitron',monospace">₹0</span></div></div></div>
+          <div class="pay-radio" id="radioWallet"></div>
+        </div>
+        <div class="pay-option" id="upiOption" onclick="selectPayMethod('upi')">
+          <div class="pay-option-left"><span class="pay-icon">📱</span><div><div class="pay-title">UPI / ONLINE PAYMENT</div><div class="pay-sub">Direct UPI se pay karo</div></div></div>
+          <div class="pay-radio" id="radioUpi"></div>
+        </div>
+        <div id="walletWarning" style="display:none;background:rgba(255,229,0,0.08);border:1px solid rgba(255,229,0,0.3);color:var(--yellow);padding:10px 14px;font-size:0.8rem;margin-top:0.8rem;">⚠ Wallet mein balance kam hai. Pehle deposit karo ya UPI se pay karo.</div>
+        <button class="submit-btn" style="margin-top:1.2rem;" onclick="goToPayStep2()">NEXT →</button>
+      </div>
+      <div id="checkoutStep2Wallet" style="display:none;">
+        <div style="text-align:center;padding:1rem 0 1.5rem;">
+          <div style="font-size:3rem;margin-bottom:0.8rem;">💰</div>
+          <div style="font-family:'Orbitron',monospace;font-size:1rem;margin-bottom:0.4rem;" id="w2ProductName">Product</div>
+          <div style="font-family:'Orbitron',monospace;font-size:1.8rem;font-weight:700;color:var(--cyan);" id="w2Amount">₹0</div>
+        </div>
+        <div style="background:rgba(0,255,136,0.05);border:1px solid rgba(0,255,136,0.2);padding:1.2rem;margin-bottom:1.2rem;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:0.6rem;"><span style="color:var(--muted);font-size:0.82rem;">Current Balance</span><span style="font-family:'Orbitron',monospace;color:var(--green);" id="w2Before">₹0</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:0.6rem;"><span style="color:var(--muted);font-size:0.82rem;">Order Amount</span><span style="font-family:'Orbitron',monospace;color:var(--red);" id="w2Deduct">-₹0</span></div>
+          <div style="border-top:1px solid rgba(0,255,136,0.15);padding-top:0.6rem;display:flex;justify-content:space-between;"><span style="font-weight:700;font-size:0.88rem;">Balance After</span><span style="font-family:'Orbitron',monospace;color:var(--green);font-weight:700;" id="w2After">₹0</span></div>
+        </div>
+        <div style="display:flex;gap:0.8rem;">
+          <button class="submit-btn" style="background:rgba(0,245,255,0.1);color:var(--cyan);border:1px solid var(--cyan);margin-top:0;flex:1;" onclick="backToStep1()">← BACK</button>
+          <button class="submit-btn" style="margin-top:0;flex:2;" id="walletPayBtn" onclick="confirmWalletBuy()">⚡ WALLET SE PAY KARO</button>
+        </div>
+      </div>
+      <div id="checkoutStep2UPI" style="display:none;">
+        <div class="upi-pay-box">
+          <span class="upi-pay-label">// SCAN & PAY VIA UPI</span>
+          <div class="upi-pay-qr"><img id="mQR" src="" width="144" height="144" alt="QR"/></div>
+          <span class="upi-pay-amount" id="mAmount">₹0</span>
+          <div class="upi-pay-id" id="mUpiId">yourname@upi</div>
+        </div>
+        <div style="background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.4);color:#00ff88;padding:11px 14px;font-size:0.82rem;text-align:center;margin-bottom:1rem;font-weight:700;">
+          🔒 Payment Amount: <span id="upiLockedAmt" style="font-family:'Orbitron',monospace;font-size:1rem;">₹0</span>
+          <div style="font-size:0.7rem;color:rgba(0,255,136,0.7);margin-top:3px;font-weight:400;">QR scan karne par automatic fill hoga — change nahi hoga</div>
+        </div>
+        <div class="form-row">
+          <div class="fg2"><label>Email</label><input type="email" id="buyEmail" placeholder="auto-filled"/></div>
+          <div class="fg2"><label>UTR / Transaction ID</label><input type="text" id="buyUTR" placeholder="Payment ke baad dalo"/></div>
+        </div>
+        <div style="display:flex;gap:0.8rem;margin-top:0.5rem;">
+          <button class="submit-btn" style="background:rgba(0,245,255,0.1);color:var(--cyan);border:1px solid var(--cyan);margin-top:0;flex:1;" onclick="backToStep1()">← BACK</button>
+          <button class="submit-btn" style="margin-top:0;flex:2;" id="upiPayBtn" onclick="confirmUPIBuy()">⚡ CONFIRM KARO</button>
+        </div>
+      </div>
+      <div class="success-box" id="successView"><span class="s-icon" id="successIcon">✅</span><h3 id="successTitle">ORDER PLACED!</h3><p id="successMsg">Admin verify karega aur key/file deliver karega.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- TERMS MODAL -->
+<div class="modal-overlay" id="termsModal">
+  <div class="terms-modal">
+    <div class="modal-head"><span class="modal-head-title">// TERMS & CONDITIONS</span><button class="modal-x" onclick="closeModal('termsModal')">×</button></div>
+    <div class="terms-content">
+      <h4>1. PRODUCTS & DELIVERY</h4><p>Digital products admin verification ke baad deliver kiye jayenge. Delivery 15 min se 24 ghante mein.</p>
+      <h4>2. REFUND POLICY</h4><p>Product kaam na kare to 24 ghante mein support se contact karo. Valid claims pe refund/replacement milega.</p>
+      <h4>3. ACCOUNT SECURITY</h4><p>Password aur account details secure rakhna aapki zimmedari hai.</p>
+      <h4>4. DEPOSIT POLICY</h4><p>Deposits manually verify hoti hain. Galat UTR dena account ban ka kaaran ban sakta hai.</p>
+      <h4>5. REFERRAL PROGRAM</h4><p>Bonus tabhi milega jab referred user pehli purchase kare. Fake referrals pe account suspend hoga.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">✓</div>
+
+<!-- FIREBASE SDK -->
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, push, update, onValue, off } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+/* firebase-messaging removed - WebView compatible nahi */
+
+// ===== FIREBASE CONFIG =====
+const firebaseConfig = {
+  apiKey: "AIzaSyD2VLeCCDVaos6ZbppzC0-Osc3UMCqvwmU",
+  authDomain: "key-and-file-sale.firebaseapp.com",
+  databaseURL: "https://key-and-file-sale-default-rtdb.firebaseio.com",
+  projectId: "key-and-file-sale",
+  storageBucket: "key-and-file-sale.firebasestorage.app",
+  messagingSenderId: "758979123295",
+  appId: "1:758979123295:web:03fb628baa80059b50a3ea",
+  measurementId: "G-QWVFYF7KK1"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// ===== GLOBALS =====
+let currentUser = JSON.parse(sessionStorage.getItem('nk_session') || 'null');
+let currentProduct = null;
+let selectedPayMethod = null;
+let notifListener = null;
+
+const defaultProducts = []; // Products Firebase se load honge
+
+const faqs=[
+  {q:"Delivery kitne time mein hoti hai?",a:"Admin verify karne ke baad 15 min se 2 ghante mein milegi."},
+  {q:"Key kaam nahi kar rahi?",a:"Support ticket raise karo — 2 ghante mein replacement milegi."},
+  {q:"Deposit approve kab hoga?",a:"Usually 30 min se 2 ghante mein approved hota hai."},
+  {q:"Refund mil sakta hai?",a:"24 ghante ke andar claim karo agar product kaam nahi karta."},
+];
+
+// ===== INIT =====
+async function init() {
+  // URL se ?ref= auto fill karo
+  try{
+    const urlRef=new URLSearchParams(window.location.search).get('ref');
+    if(urlRef){
+      const el=document.getElementById('suRefCode');
+      if(el) el.value=urlRef.toUpperCase();
+      switchTab('signup');
+    }
+  }catch(e){}
+
+  try {
+    if (currentUser) {
+      await showApp();
+    } else {
+      hideLoading();
+      document.getElementById('authScreen').classList.remove('hidden');
+    }
+  } catch(e) {
+    hideLoading();
+    document.getElementById('authScreen').classList.remove('hidden');
+  }
+}
+
+function hideLoading() { document.getElementById('loadingScreen').classList.add('hidden'); }
+
+// ===== MY KEYS SECTION =====
+var _myKeysListener = null;
+
+function _matchCurrentUser(o) {
+  if (!o || !currentUser) return false;
+  if (currentUser.id && o.userId === currentUser.id) return true;
+  if (currentUser.email && o.email && o.email.toLowerCase() === currentUser.email.toLowerCase()) return true;
+  if (currentUser.username && o.username && o.username.toLowerCase() === currentUser.username.toLowerCase()) return true;
+  return false;
+}
+
+function startMyKeysListener() {
+  if (_myKeysListener || !currentUser) return;
+  _myKeysListener = onValue(ref(db, 'orders'), function(snap) {
+    _renderMyKeysFromSnap(snap);
+  });
+}
+
+function _renderMyKeysFromSnap(snap) {
+  var el = document.getElementById('myKeysContainer');
+  if (!el) return;
+  if (!snap || !snap.exists()) {
+    el.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--muted);">Koi order nahi hai abhi tak</div>';
+    return;
+  }
+  var all = Object.values(snap.val()).filter(_matchCurrentUser);
+  var delivered = all.filter(function(o) { return !!o.deliveryContent; }).sort(function(a,b){return b.createdAt-a.createdAt;});
+  var pending = all.filter(function(o) { return !o.deliveryContent; });
+
+  if (!delivered.length) {
+    el.innerHTML = pending.length
+      ? '<div style="text-align:center;padding:3rem;"><div style="font-size:2rem;">⏳</div><div style="color:var(--yellow);font-size:0.82rem;margin-top:0.8rem;">'+pending.length+' order(s) pending — admin jald deliver karega!</div></div>'
+      : '<div style="text-align:center;padding:3rem;"><div style="font-size:2rem;">🔑</div><div style="color:var(--muted);font-size:0.82rem;margin-top:0.8rem;">Koi delivered key nahi hai.<br>KEYS/FILES se kharido!</div></div>';
+    return;
+  }
+
+  window._myKeysMap = {};
+  var html = '';
+  for (var i = 0; i < delivered.length; i++) {
+    var o = delivered[i];
+    window._myKeysMap[i] = o.deliveryContent;
+    var isLink = o.deliveryContent.indexOf('http') === 0;
+    var planLine = o.planName ? '<div style="font-size:0.68rem;color:#00d4ff;margin-top:2px;">' + (o.planDays ? o.planDays + ' Days — ' : '') + o.planName + '</div>' : '';
+    var openBtn = isLink ? '<a href="' + o.deliveryContent + '" target="_blank" style="flex:1;text-decoration:none;"><button style="width:100%;background:rgba(0,245,255,0.08);border:1px solid rgba(0,245,255,0.4);color:var(--cyan);padding:10px;font-size:0.65rem;cursor:pointer;">🔗 OPEN LINK</button></a>' : '';
+    html +=
+      '<div style="background:var(--bg2);border:1px solid rgba(255,229,0,0.25);margin-bottom:1rem;overflow:hidden;">'
+      + '<div style="background:rgba(255,229,0,0.05);padding:0.9rem 1.2rem;border-bottom:1px solid rgba(255,229,0,0.1);display:flex;justify-content:space-between;align-items:center;">'
+      + '<div><div style="font-size:0.82rem;font-weight:700;color:var(--yellow);">' + o.product + '</div>' + planLine + '</div>'
+      + '<div style="text-align:right;"><span style="font-size:0.55rem;padding:3px 8px;background:rgba(0,255,136,0.1);border:1px solid var(--green);color:var(--green);">✓ DELIVERED</span>'
+      + '<div style="font-size:0.62rem;color:var(--muted);margin-top:3px;">' + (o.deliveredAt || o.time || '') + '</div></div></div>'
+      + '<div style="padding:1rem 1.2rem;">'
+      + '<div style="background:rgba(0,0,0,0.4);border-left:3px solid var(--yellow);border:1px solid rgba(255,229,0,0.3);padding:14px;font-size:0.85rem;color:var(--yellow);word-break:break-all;line-height:1.8;margin-bottom:0.9rem;">' + o.deliveryContent + '</div>'
+      + '<div style="display:flex;gap:8px;">'
+      + '<button onclick="copyMyKey(' + i + ')" style="flex:1;background:rgba(255,229,0,0.08);border:1px solid rgba(255,229,0,0.4);color:var(--yellow);padding:10px;font-size:0.65rem;cursor:pointer;">📋 COPY KEY</button>'
+      + openBtn
+      + '</div></div></div>';
+  }
+  el.innerHTML = html;
+}
+
+async function loadMyKeys() {
+  var el = document.getElementById('myKeysContainer');
+  if (!el) return;
+  el.innerHTML = '<div style="text-align:center;color:var(--muted);padding:3rem;">⏳ Loading...</div>';
+  try {
+    var snap = await get(ref(db, 'orders'));
+    _renderMyKeysFromSnap(snap);
+  } catch(e) {
+    el.innerHTML = '<div style="text-align:center;color:var(--red);padding:2rem;">Error: ' + e.message + '</div>';
+  }
+}
+
+window.copyMyKey = function(idx) {
+  var key = window._myKeysMap && window._myKeysMap[idx];
+  if (!key) { showToast('Key nahi mili!', '#ff3355'); return; }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(key).then(function(){ showToast('✓ Key copy ho gayi!'); }).catch(function(){
+        var t=document.createElement('textarea');t.value=key;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);showToast('✓ Key copy ho gayi!');
+      });
+    } else {
+      var t=document.createElement('textarea');t.value=key;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);showToast('✓ Key copy ho gayi!');
+    }
+  } catch(e) { showToast('Copy nahi hua!', '#ff3355'); }
+};
+
+
+
+// ===== AUTH =====
+window.switchTab = function(tab) {
+  document.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.auth-form').forEach(f=>f.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('form-'+tab).classList.add('active');
+};
+
+window.doSignup = async function() {
+  const username=document.getElementById('suUser').value.trim();
+  const email=document.getElementById('suEmail').value.trim();
+  const mobile=document.getElementById('suMobile').value.trim();
+  const password=document.getElementById('suPass').value;
+  const terms=document.getElementById('termsCheck').checked;
+  const refCodeInput=(document.getElementById('suRefCode').value.trim()).toUpperCase();
+  const errEl=document.getElementById('signupErr');
+
+  if(!username||!email||!mobile||!password){showErr(errEl,'⚠ Sabhi fields bharo!');return;}
+  if(username.length<3){showErr(errEl,'⚠ Username kam se kam 3 characters!');return;}
+  if(password.length<6){showErr(errEl,'⚠ Password kam se kam 6 characters!');return;}
+  if(!email.includes('@')){showErr(errEl,'⚠ Valid email dalo!');return;}
+  if(!terms){showErr(errEl,'⚠ Terms & Conditions accept karo!');return;}
+
+  document.getElementById('signupBtn').disabled=true;
+  document.getElementById('signupBtn').textContent='Creating...';
+
+  try {
+    const snap = await get(ref(db,'users'));
+    let referrerId=null;
+    let referBonus=50; // default
+
+    // Referral bonus amount settings se lo
+    try{
+      const sSnap=await get(ref(db,'settings'));
+      if(sSnap.exists()&&sSnap.val().referBonus) referBonus=parseInt(sSnap.val().referBonus)||50;
+    }catch(e){}
+
+    if(snap.exists()){
+      const users=snap.val();
+      const existing=Object.values(users).find(u=>u.username.toLowerCase()===username.toLowerCase());
+      if(existing){showErr(errEl,'⚠ Username already exist karta hai!');return;}
+      const existEmail=Object.values(users).find(u=>u.email===email);
+      if(existEmail){showErr(errEl,'⚠ Email already registered hai!');return;}
+
+      // Referral code validate karo
+      if(refCodeInput){
+        const referrer=Object.values(users).find(u=>u.refCode===refCodeInput);
+        if(referrer){
+          referrerId=referrer.id;
+          document.getElementById('refCodeStatus').innerHTML='<span style="color:var(--green);">✓ Valid code — '+referrer.username+' ne refer kiya!</span>';
+        } else {
+          document.getElementById('refCodeStatus').innerHTML='<span style="color:var(--red);">✗ Invalid referral code</span>';
+        }
+      }
+    }
+
+    const uid='user_'+Date.now();
+    const newUser={
+      id:uid, username, email, mobile, password,
+      balance:0, referrals:0,
+      joinDate:new Date().toLocaleDateString(),
+      refCode:username.toUpperCase()+Math.random().toString(36).substring(2,6).toUpperCase(),
+      referredBy:referrerId||'',
+      referredByCode:refCodeInput||'',
+      createdAt:Date.now()
+    };
+    await set(ref(db,`users/${uid}`), newUser);
+
+    // Referrer ko bonus do (jab naya user pehli purchase kare tab milega — abhi sirf track karo)
+    if(referrerId){
+      await push(ref(db,`users/${referrerId}/referralsList`),{
+        userId:uid, username, joinedAt:new Date().toLocaleString(), bonusPaid:false, bonus:referBonus
+      });
+    }
+
+    currentUser=newUser;
+    sessionStorage.setItem('nk_session',JSON.stringify(currentUser));
+    await showApp();
+    showToast('✓ Account bana! Welcome '+username+'!');
+  } catch(e) {
+    showErr(errEl,'⚠ Error: '+e.message);
+  } finally {
+    document.getElementById('signupBtn').disabled=false;
+    document.getElementById('signupBtn').textContent='🚀 CREATE ACCOUNT';
+  }
+};
+
+window.doLogin = async function() {
+  const username=document.getElementById('loginUser').value.trim();
+  const password=document.getElementById('loginPass').value;
+  const errEl=document.getElementById('loginErr');
+
+  if(!username||!password){showErr(errEl,'⚠ Username aur password dalo!');return;}
+
+  document.getElementById('loginBtn').disabled=true;
+  document.getElementById('loginBtn').textContent='Logging in...';
+
+  try {
+    const snap=await get(ref(db,'users'));
+    if(!snap.exists()){showErr(errEl,'⚠ Username ya password galat hai!');return;}
+    const users=snap.val();
+    const userEntry=Object.values(users).find(u=>u.username.toLowerCase()===username.toLowerCase()&&u.password===password);
+    if(!userEntry){showErr(errEl,'⚠ Username ya password galat hai!');return;}
+    if(userEntry.banned){showErr(errEl,'⚠ Account banned hai. Support se contact karo.');return;}
+
+    currentUser=userEntry;
+    sessionStorage.setItem('nk_session',JSON.stringify(currentUser));
+    await showApp();
+    showToast('✓ Welcome back '+userEntry.username+'!');
+  } catch(e) {
+    showErr(errEl,'⚠ Error: '+e.message);
+  } finally {
+    document.getElementById('loginBtn').disabled=false;
+    document.getElementById('loginBtn').textContent='⚡ LOGIN';
+  }
+};
+
+window.doLogout = function() {
+  if(notifListener) off(ref(db,`users/${currentUser.id}/notifications`));
+  currentUser=null;
+  sessionStorage.removeItem('nk_session');
+  document.getElementById('authScreen').classList.remove('hidden');
+  document.getElementById('userDropdown').classList.remove('open');
+  switchTab('login');
+  showToast('✓ Logged out!');
+};
+
+function showErr(el,msg){el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),4000);}
+
+// ===== SHOW APP =====
+async function showApp() {
+  document.getElementById('authScreen').classList.add('hidden');
+
+  // UI turant set karo session se (loading screen hatao pehle)
+  document.getElementById('userNameTop').textContent=currentUser.username.toUpperCase();
+  document.getElementById('balanceAmt').textContent=currentUser.balance||0;
+  document.getElementById('depEmail').value=currentUser.email||'';
+  document.getElementById('ticketEmail').value=currentUser.email||'';
+  document.getElementById('buyEmail').value=currentUser.email||'';
+  document.getElementById('ticketName').value=currentUser.username||'';
+
+  // Loading hatao PEHLE — Firebase wait pe user atka na rahe
+  hideLoading();
+
+  // Firebase se fresh data background mein lo (parallel)
+  Promise.all([
+    get(ref(db,`users/${currentUser.id}`)).then(snap=>{
+      if(snap.exists()){
+        currentUser={...snap.val()};
+        sessionStorage.setItem('nk_session',JSON.stringify(currentUser));
+        document.getElementById('balanceAmt').textContent=currentUser.balance||0;
+        document.getElementById('userNameTop').textContent=currentUser.username.toUpperCase();
+      }
+    }).catch(()=>{}),
+    renderProducts(),
+    loadSettings()
+  ]).catch(()=>{});
+
+  loadInvite();
+  loadFAQ();
+  startNotifListener();
+  startBroadcastListener();
+  startMyKeysListener();
+  setupUserPushNotifs();
+}
+
+// ===== REAL-TIME NOTIFICATION LISTENER =====
+function startNotifListener() {
+  if(notifListener) off(ref(db,`users/${currentUser.id}/notifications`));
+  onValue(ref(db,`users/${currentUser.id}/notifications`), snap=>{
+    const notifs=snap.exists()?Object.values(snap.val()).sort((a,b)=>b.time-a.time):[];
+    const unread=notifs.filter(n=>n.unread);
+    const dot=document.getElementById('userNotifDot');
+    if(unread.length>0){dot.textContent=unread.length;dot.classList.add('on');}
+    else{dot.textContent='';dot.classList.remove('on');}
+    // Toast sirf naye (30 sec ke andar aaye) unread notifications ke liye
+    const now=Date.now();
+    const recentNew=unread.find(n=>(now-(n.time||0))<30000);
+    if(recentNew){
+      if(recentNew.type==='key_delivered'){
+        showToast('🔑 Key deliver ho gayi! Profile check karo.','#ffe500');
+        showPushNotif('🔑 Key Deliver Ho Gayi!', recentNew.msg || 'Aapki key ready hai — profile check karo!', 'key-delivered');
+      } else if(recentNew.type==='order_approved'){
+        showToast('✅ Order approved!');
+        showPushNotif('✅ Order Approved!', recentNew.msg || 'Aapka order approve ho gaya!', 'order-approved');
+      } else if(recentNew.type==='deposit_approved'){
+        showToast('💰 Deposit approved! Balance add ho gaya.','#00ff88');
+        showPushNotif('💰 Deposit Approved!', recentNew.msg || 'Balance wallet mein add ho gaya!', 'deposit-approved');
+      }
+    }
+  });
+}
+
+// ===== PRODUCTS =====
+function renderProductsFromData(products) {
+  const keys=products.filter(p=>p.type==='key');
+  const files=products.filter(p=>p.type==='file');
+  document.getElementById('keysGrid').innerHTML=keys.map(prodCard).join('')||'<p style="color:var(--muted);padding:2rem">No keys available</p>';
+  document.getElementById('filesGrid').innerHTML=files.map(prodCard).join('')||'<p style="color:var(--muted);padding:2rem">No files available</p>';
+}
+
+async function renderProducts() {
+  try {
+    const [sSnap, snap] = await Promise.all([
+      get(ref(db,'settings')),
+      get(ref(db,'products'))
+    ]);
+    if(sSnap.exists()&&sSnap.val().bannerImage){
+      const banner=document.getElementById('storeBanner');
+      if(banner){banner.src=sSnap.val().bannerImage;banner.style.display='block';}
+    }
+    if(snap.exists()){
+      renderProductsFromData(Object.values(snap.val()));
+    }
+  } catch(e){
+    console.log('Products load error:',e);
+  }
+}
+
+function getYouTubeId(url){
+  if(!url)return null;
+  const m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+  return m?m[1]:null;
+}
+
+function prodCard(p){
+  const inStock=(p.keyPool?p.keyPool.filter(k=>!k.used).length:0)>0||(p.stock||0)>0;
+  const stockCount=p.keyPool?p.keyPool.filter(k=>!k.used).length:(p.stock||0);
+  const plans=p.plans||[];
+  const accordId='acc_'+p.id;
+
+  // Store globally for buy access
+  if(!window._allProds) window._allProds={};
+  window._allProds[p.id]=p;
+
+  // --- MEDIA ---
+  const videos=(p.videos||[]).filter(v=>v);
+  let mediaHtml='';
+  if(videos.length>0){
+    const vid0id=getYouTubeId(videos[0]);
+    const thumb0=vid0id?`https://img.youtube.com/vi/${vid0id}/hqdefault.jpg`:'';
+    if(videos.length>1){
+      const cId='vc_'+p.id;
+      mediaHtml=`<div style="position:relative;width:100%;height:190px;overflow:hidden;background:#000;" id="${cId}">
+        ${videos.map((v,i)=>{const vid=getYouTubeId(v);const th=vid?`https://img.youtube.com/vi/${vid}/hqdefault.jpg`:'';
+          return `<div class="vc-slide" data-carousel="${cId}" style="position:absolute;inset:0;display:${i===0?'flex':'none'};align-items:center;justify-content:center;background:#000;">
+            <img src="${th}" style="width:100%;height:100%;object-fit:cover;opacity:0.85;"/>
+            <div onclick="openVideo('${v}')" style="position:absolute;width:54px;height:54px;background:rgba(0,0,0,0.7);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid rgba(255,255,255,0.4);"><span style="font-size:1.4rem;margin-left:4px;">&#9654;</span></div>
+          </div>`;}).join('')}
+        <button onclick="carouselPrev('${cId}',${videos.length})" style="position:absolute;left:6px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,0.6);border:none;color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;z-index:2;">&#10094;</button>
+        <button onclick="carouselNext('${cId}',${videos.length})" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,0.6);border:none;color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;z-index:2;">&#10095;</button>
+        <div style="position:absolute;bottom:6px;left:50%;transform:translateX(-50%);display:flex;gap:4px;">
+          ${videos.map((_,i)=>`<div class="vc-dot" data-carousel="${cId}" data-idx="${i}" style="width:6px;height:6px;border-radius:50%;background:${i===0?'#fff':'rgba(255,255,255,0.4)'};cursor:pointer;" onclick="carouselGo('${cId}',${i},${videos.length})"></div>`).join('')}
+        </div>
+      </div>`;
+    } else {
+      mediaHtml=`<div style="position:relative;width:100%;height:190px;background:#000;overflow:hidden;">
+        <img src="${thumb0}" style="width:100%;height:100%;object-fit:cover;opacity:0.85;"/>
+        <div onclick="openVideo('${videos[0]}')" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+          <div style="width:54px;height:54px;background:rgba(0,0,0,0.7);border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.4);"><span style="font-size:1.4rem;margin-left:4px;">&#9654;</span></div>
+        </div>
+      </div>`;
+    }
+  } else if(p.image){
+    mediaHtml=`<div style="width:100%;height:190px;overflow:hidden;background:#000;"><img src="${p.image}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.opacity='0.3'"/></div>`;
+  } else {
+    mediaHtml=`<div style="width:100%;height:100px;display:flex;align-items:center;justify-content:center;font-size:3rem;background:linear-gradient(135deg,rgba(0,245,255,0.05),rgba(255,0,255,0.05));">${p.icon}</div>`;
+  }
+
+  // --- FEATURES ---
+  const funcs=p.functions||[];
+  const funcId='func_'+p.id;
+  const showN=3;
+  const funcsHtml=funcs.length>0?`<div style="margin:0.7rem 0 0.4rem;">
+    ${funcs.slice(0,showN).map(f=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 10px;border-left:2px solid var(--cyan);margin-bottom:3px;background:rgba(0,245,255,0.03);"><span style="color:var(--cyan);">&#9889;</span><span style="font-size:0.82rem;color:var(--text);">${f}</span></div>`).join('')}
+    ${funcs.length>showN?`<div id="${funcId}_extra" style="display:none;">${funcs.slice(showN).map(f=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 10px;border-left:2px solid var(--cyan);margin-bottom:3px;background:rgba(0,245,255,0.03);"><span style="color:var(--cyan);">&#9889;</span><span style="font-size:0.82rem;color:var(--text);">${f}</span></div>`).join('')}</div><div style="text-align:center;margin-top:3px;"><button id="${funcId}_btn" onclick="toggleFuncs('${funcId}')" style="background:none;border:none;color:var(--cyan);cursor:pointer;font-size:1.1rem;">&#9660;</button></div>`:''}
+  </div>`:'';
+
+  // --- ACTION BUTTONS ---
+  const updateBtn=p.updateLink
+    ?`<a href="${p.updateLink}" target="_blank" style="flex:1;text-decoration:none;"><button style="width:100%;background:rgba(0,245,255,0.06);border:1px solid var(--cyan);color:var(--cyan);padding:9px 4px;font-family:'Orbitron',monospace;font-size:0.58rem;letter-spacing:1px;cursor:pointer;">&#11015; UPDATE FILE</button></a>`
+    :`<button disabled style="flex:1;background:transparent;border:1px solid rgba(255,255,255,0.08);color:rgba(255,255,255,0.2);padding:9px 4px;font-family:'Orbitron',monospace;font-size:0.58rem;letter-spacing:1px;">&#11015; UPDATE</button>`;
+  const videoLink=videos.length>0?videos[0]:'';
+  const videoBtn=videoLink
+    ?`<a href="${videoLink}" target="_blank" style="flex:1;text-decoration:none;"><button style="width:100%;background:rgba(255,0,255,0.06);border:1px solid var(--pink);color:var(--pink);padding:9px 4px;font-family:'Orbitron',monospace;font-size:0.58rem;letter-spacing:1px;cursor:pointer;">&#9654; VIDEO</button></a>`
+    :`<button disabled style="flex:1;background:transparent;border:1px solid rgba(255,255,255,0.08);color:rgba(255,255,255,0.2);padding:9px 4px;font-family:'Orbitron',monospace;font-size:0.58rem;letter-spacing:1px;">&#9654; VIDEO</button>`;
+
+  // --- PLANS ACCORDION (bilkul screenshot jaisa) ---
+  let buySection='';
+  if(plans.length>0){
+    const plansRows=plans.map((plan,idx)=>{
+      const qtyId='qty_'+p.id+'_'+idx;
+      const daysBadge=plan.days?`<span style="color:#00d4ff;font-weight:700;">${plan.days} Days </span>`:'';
+      const typeBadge=plan.type?` <span style="font-size:0.63rem;background:rgba(255,0,255,0.1);border:1px solid rgba(255,0,255,0.3);color:#ff69b4;padding:1px 5px;border-radius:2px;">${plan.type}</span>`:'';
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.05);">
+        <div style="flex:1;min-width:0;padding-right:8px;">
+          <div style="font-size:0.88rem;font-weight:700;color:#00d4ff;font-family:'Rajdhani',sans-serif;">${daysBadge}${plan.name}${typeBadge}</div>
+          <div style="font-family:'Orbitron',monospace;font-size:0.8rem;color:#00ff88;margin-top:3px;">&#8377;${plan.price}.00</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <div style="display:flex;align-items:center;background:rgba(20,20,40,0.9);border:1px solid rgba(255,255,255,0.15);border-radius:3px;">
+            <button onclick="qtyChange('${qtyId}',-1)" style="background:none;border:none;color:#fff;width:30px;height:32px;cursor:pointer;font-size:1.1rem;font-weight:700;">&#8722;</button>
+            <span id="${qtyId}" style="min-width:28px;text-align:center;font-family:'Orbitron',monospace;font-size:0.78rem;color:#fff;font-weight:700;">1</span>
+            <button onclick="qtyChange('${qtyId}',1)" style="background:none;border:none;color:#fff;width:30px;height:32px;cursor:pointer;font-size:1.1rem;font-weight:700;">+</button>
+          </div>
+          <button onclick="buyPlanInline('${p.id}',${idx},'${qtyId}')" style="background:linear-gradient(135deg,#7c3aed,#db2777);border:none;color:#fff;padding:8px 16px;font-family:'Orbitron',monospace;font-size:0.72rem;font-weight:700;cursor:pointer;border-radius:3px;letter-spacing:1px;">BUY</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    buySection=`<div style="margin-top:0.75rem;padding-bottom:0.5rem;">
+      <button id="${accordId}_btn" onclick="toggleAccord('${accordId}')" style="width:100%;background:linear-gradient(135deg,#7c3aed,#db2777);border:none;color:#fff;padding:13px 16px;font-family:'Orbitron',monospace;font-size:0.82rem;font-weight:700;letter-spacing:3px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:opacity 0.2s;">
+        <span>&#128722; BUY KEY</span>
+        <span id="${accordId}_arrow" style="transition:transform 0.3s ease;display:inline-block;font-size:0.8rem;">&#9660;</span>
+      </button>
+      <div id="${accordId}" style="display:none;background:#080818;border:1px solid rgba(124,58,237,0.45);border-top:2px solid #7c3aed;">
+        ${plansRows}
+      </div>
+    </div>`;
+  } else {
+    const stockLabel=inStock?(stockCount>0&&stockCount<=5?`&#9888; ONLY ${stockCount} LEFT`:'&#10003; IN STOCK'):'&#10007; OUT OF STOCK';
+    buySection=`<div style="margin-top:0.75rem;padding-bottom:0.5rem;">
+      <div style="font-size:0.72rem;margin-bottom:5px;" class="${inStock?(stockCount<=5&&stockCount>0?'stock-low':'stock-ok'):'stock-low'}">${stockLabel}</div>
+      <button onclick="${inStock?`openBuy(window._allProds['${p.id}'])`:'void(0)'}" style="width:100%;background:${inStock?'linear-gradient(135deg,#7c3aed,#db2777)':'rgba(60,60,60,0.4)'};border:none;color:${inStock?'#fff':'#555'};padding:13px;font-family:'Orbitron',monospace;font-size:0.82rem;font-weight:700;letter-spacing:3px;cursor:${inStock?'pointer':'not-allowed'};">&#128722; BUY KEY</button>
+    </div>`;
+  }
+
+  return `<div class="prod-card" style="border:1px solid rgba(0,245,255,0.18);overflow:hidden;padding-bottom:0;">
+    <span class="type-badge ${p.type==='key'?'tb-key':'tb-file'}">${p.type==='key'?'KEY':'FILE'}</span>
+    ${mediaHtml}
+    <div style="padding:0.9rem 1.1rem 0;">
+      <div style="font-family:'Orbitron',monospace;font-size:0.9rem;font-weight:700;letter-spacing:1px;margin-bottom:0.2rem;">${p.icon} ${p.name}</div>
+      ${p.desc?`<div style="color:var(--muted);font-size:0.76rem;line-height:1.5;margin-bottom:0.2rem;">${p.desc}</div>`:''}
+      ${funcsHtml}
+      <div style="display:flex;gap:6px;margin-top:0.5rem;">${updateBtn}${videoBtn}</div>
+      ${buySection}
+    </div>
+  </div>`;
+}
+
+// ===== ACCORDION =====
+window.toggleAccord = function(id){
+  const panel=document.getElementById(id);
+  const arrow=document.getElementById(id+'_arrow');
+  if(!panel)return;
+  const isOpen=panel.style.display!=='none'&&panel.style.display!=='';
+  // Close all others
+  document.querySelectorAll('[id^="acc_"]').forEach(el=>{
+    if(el.id===id||el.id.includes('_btn')||el.id.includes('_arrow'))return;
+    el.style.display='none';
+    const a=document.getElementById(el.id+'_arrow');
+    if(a) a.style.transform='rotate(0deg)';
+  });
+  panel.style.display=isOpen?'none':'block';
+  if(arrow) arrow.style.transform=isOpen?'rotate(0deg)':'rotate(180deg)';
+};
+
+window.qtyChange = function(qtyId, delta){
+  const el=document.getElementById(qtyId); if(!el)return;
+  let v=parseInt(el.textContent)||1;
+  v=Math.max(1,Math.min(10,v+delta));
+  el.textContent=v;
+};
+
+window.buyPlanInline = function(prodId, planIdx, qtyId){
+  const p=window._allProds&&window._allProds[prodId];
+  if(!p)return;
+  const plan=p.plans[planIdx];
+  const qty=parseInt(document.getElementById(qtyId)?.textContent)||1;
+  const planProduct={
+    ...p,
+    price: plan.price*qty,
+    name: p.name+' — '+plan.name+(qty>1?' x'+qty:''),
+    planName: plan.name,
+    planDays: plan.days||'',
+    planType: plan.type||'',
+    productId: p.id
+  };
+  // Close accordion
+  const panel=document.getElementById('acc_'+prodId);
+  const arrow=document.getElementById('acc_'+prodId+'_arrow');
+  if(panel) panel.style.display='none';
+  if(arrow) arrow.style.transform='rotate(0deg)';
+  openBuy(planProduct);
+};
+
+
+window.carouselNext = function(id, total){
+  const slides=document.querySelectorAll(`[data-carousel="${id}"].vc-slide`);
+  const dots=document.querySelectorAll(`[data-carousel="${id}"].vc-dot`);
+  let cur=0; slides.forEach((s,i)=>{if(s.style.display!=='none')cur=i;});
+  slides[cur].style.display='none'; dots[cur].style.background='rgba(255,255,255,0.4)';
+  const next=(cur+1)%total;
+  slides[next].style.display='flex'; dots[next].style.background='#fff';
+};
+window.carouselPrev = function(id, total){
+  const slides=document.querySelectorAll(`[data-carousel="${id}"].vc-slide`);
+  const dots=document.querySelectorAll(`[data-carousel="${id}"].vc-dot`);
+  let cur=0; slides.forEach((s,i)=>{if(s.style.display!=='none')cur=i;});
+  slides[cur].style.display='none'; dots[cur].style.background='rgba(255,255,255,0.4)';
+  const prev=(cur-1+total)%total;
+  slides[prev].style.display='flex'; dots[prev].style.background='#fff';
+};
+window.carouselGo = function(id, idx, total){
+  const slides=document.querySelectorAll(`[data-carousel="${id}"].vc-slide`);
+  const dots=document.querySelectorAll(`[data-carousel="${id}"].vc-dot`);
+  slides.forEach((s,i)=>{s.style.display='none';dots[i].style.background='rgba(255,255,255,0.4)';});
+  slides[idx].style.display='flex'; dots[idx].style.background='#fff';
+};
+
+// ===== OPEN VIDEO =====
+window.openVideo = function(url){ window.open(url,'_blank'); };
+
+// ===== TOGGLE FEATURES =====
+window.toggleFuncs = function(id){
+  const extra=document.getElementById(id+'_extra');
+  const btn=document.getElementById(id+'_btn');
+  if(!extra)return;
+  if(extra.style.display==='none'){extra.style.display='block';btn.textContent='▲';}
+  else{extra.style.display='none';btn.textContent='▼';}
+};
+
+// ===== BUY PLAN =====
+window.openBuyPlan = function(p, planIdx){
+  const plan = p.plans[planIdx];
+  const planProduct = {...p, price: plan.price, name: p.name + ' — ' + plan.name};
+  closeModal('plansModal');
+  openBuy(planProduct);
+};
+
+// ===== PLANS MODAL =====
+window.openPlansModal = function(p){
+  const prod = typeof p==='string'?JSON.parse(p):p;
+  const plans = prod.plans||[];
+  document.getElementById('plansModalTitle').textContent = prod.name;
+  document.getElementById('plansModalIcon').textContent = prod.icon||'🔑';
+  document.getElementById('plansList').innerHTML = plans.map((plan,idx)=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);">
+      <div>
+        <div style="font-size:0.92rem;font-weight:700;color:var(--cyan);">${plan.name}</div>
+        <div style="font-family:'Orbitron',monospace;font-size:0.88rem;color:var(--green);margin-top:3px;">₹${plan.price}.00</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.15);color:var(--text);padding:7px 18px;font-family:'Orbitron',monospace;font-size:0.82rem;border-radius:4px;">1</div>
+        <button onclick="openBuyPlan(${JSON.stringify(prod).replace(/"/g,'&quot;')},${idx})" style="background:linear-gradient(135deg,#7c3aed,#ec4899);border:none;color:#fff;padding:9px 22px;font-family:'Orbitron',monospace;font-size:0.75rem;font-weight:700;cursor:pointer;letter-spacing:1px;border-radius:4px;transition:all 0.3s;">BUY</button>
+      </div>
+    </div>`).join('');
+  document.getElementById('plansModal').classList.add('open');
+};
+window.openBuy = function(p) {
+  currentProduct = typeof p==='string'?JSON.parse(p):p;
+  const balance=currentUser.balance||0;
+  const price=currentProduct.price;
+  document.getElementById('mIcon').textContent=currentProduct.icon;
+  document.getElementById('mName').textContent=currentProduct.name;
+  document.getElementById('mDesc').textContent=currentProduct.desc;
+  document.getElementById('mAmount').textContent='₹'+price;
+  const upi=document.getElementById('depUpiId').textContent;
+  document.getElementById('mUpiId').textContent=upi;
+  // UPI deep link properly encode karo - Paytm/PhonePe/GPay auto amount fill karega
+  const upiData = 'upi://pay?pa=' + encodeURIComponent(upi) + '&pn=' + encodeURIComponent('CmKeys') + '&am=' + price + '&cu=INR&tn=' + encodeURIComponent('CmKeys Order');
+  document.getElementById('mQR').src = 'https://api.qrserver.com/v1/create-qr-code/?size=148x148&data=' + encodeURIComponent(upiData);
+  // Lock amount display update
+  const lockedAmtEl = document.getElementById('upiLockedAmt');
+  if(lockedAmtEl) lockedAmtEl.textContent = '\u20b9' + price;
+  document.getElementById('buyEmail').value=currentUser.email||'';
+  document.getElementById('buyUTR').value='';
+  document.getElementById('walletBalanceShow').textContent='₹'+balance;
+
+  const hasEnough=balance>=price;
+  const walletOpt=document.getElementById('walletOption');
+  if(!hasEnough){walletOpt.classList.add('disabled');document.getElementById('walletWarning').style.display='block';}
+  else{walletOpt.classList.remove('disabled');document.getElementById('walletWarning').style.display='none';}
+
+  selectedPayMethod=null;
+  ['radioWallet','radioUpi'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  ['walletOption','upiOption'].forEach(id=>document.getElementById(id).classList.remove('selected'));
+  showCheckoutStep('step1');
+  document.getElementById('buyModal').classList.add('open');
+};
+
+function showCheckoutStep(step){
+  document.getElementById('checkoutStep1').style.display=step==='step1'?'block':'none';
+  document.getElementById('checkoutStep2Wallet').style.display=step==='wallet'?'block':'none';
+  document.getElementById('checkoutStep2UPI').style.display=step==='upi'?'block':'none';
+  document.getElementById('successView').style.display=step==='success'?'block':'none';
+}
+
+window.selectPayMethod = function(method) {
+  if(method==='wallet'&&(currentUser.balance||0)<currentProduct.price)return;
+  selectedPayMethod=method;
+  document.getElementById('radioWallet').classList.toggle('active',method==='wallet');
+  document.getElementById('radioUpi').classList.toggle('active',method==='upi');
+  document.getElementById('walletOption').classList.toggle('selected',method==='wallet');
+  document.getElementById('upiOption').classList.toggle('selected',method==='upi');
+};
+
+window.goToPayStep2 = function() {
+  if(!selectedPayMethod){showToast('⚠ Payment method chuno!','#ffe500');return;}
+  if(selectedPayMethod==='wallet'){
+    const b=currentUser.balance||0,p=currentProduct.price;
+    document.getElementById('w2ProductName').textContent=currentProduct.name;
+    document.getElementById('w2Amount').textContent='₹'+p;
+    document.getElementById('w2Before').textContent='₹'+b;
+    document.getElementById('w2Deduct').textContent='-₹'+p;
+    document.getElementById('w2After').textContent='₹'+(b-p);
+    showCheckoutStep('wallet');
+  } else showCheckoutStep('upi');
+};
+
+window.backToStep1 = function(){showCheckoutStep('step1');};
+
+window.confirmWalletBuy = async function() {
+  const price=currentProduct.price;
+  const balance=currentUser.balance||0;
+  if(balance<price){showToast('⚠ Insufficient balance!','#ff3355');return;}
+
+  document.getElementById('walletPayBtn').disabled=true;
+  document.getElementById('walletPayBtn').textContent='Processing...';
+  try {
+    const newBalance=balance-price;
+    await update(ref(db,`users/${currentUser.id}`),{balance:newBalance});
+    currentUser.balance=newBalance;
+    sessionStorage.setItem('nk_session',JSON.stringify(currentUser));
+    document.getElementById('balanceAmt').textContent=newBalance;
+
+    const orderKey='ord_'+Date.now();
+    await set(ref(db,`orders/${orderKey}`),{
+      id:orderKey,product:currentProduct.name,productId:currentProduct.productId||currentProduct.id||0,
+      planName:currentProduct.planName||'',
+      planDays:currentProduct.planDays||'',
+      planType:currentProduct.planType||'',
+      amount:price,email:currentUser.email,utr:'WALLET',
+      userId:currentUser.id,username:currentUser.username,mobile:currentUser.mobile||'',
+      payMethod:'wallet',status:'pending',time:new Date().toLocaleString(),createdAt:Date.now()
+    });
+    // Admin notification
+    await push(ref(db,'adminNotifications'),{type:'order',msg:`📦 Naya Order! ${currentUser.username} ne ${currentProduct.name} order kiya — ₹${price} (Wallet)`,time:new Date().toLocaleString(),unread:true,createdAt:Date.now()});
+
+    document.getElementById('successIcon').textContent='💰';
+    document.getElementById('successTitle').textContent='PAYMENT DONE!';
+    document.getElementById('successMsg').textContent=`₹${price} wallet se kata. Admin jaldi deliver karega!`;
+    showCheckoutStep('success');
+    showToast(`✓ ₹${price} wallet se kata!`);
+  } catch(e){showToast('⚠ Error: '+e.message,'#ff3355');}
+  finally{document.getElementById('walletPayBtn').disabled=false;document.getElementById('walletPayBtn').textContent='⚡ WALLET SE PAY KARO';}
+};
+
+window.confirmUPIBuy = async function() {
+  const email=document.getElementById('buyEmail').value.trim();
+  const utr=document.getElementById('buyUTR').value.trim();
+  if(!email||!utr){showToast('⚠ Sabhi fields bharo!','#ffe500');return;}
+
+  document.getElementById('upiPayBtn').disabled=true;
+  document.getElementById('upiPayBtn').textContent='Submitting...';
+  try {
+    const orderKey='ord_'+Date.now();
+    await set(ref(db,`orders/${orderKey}`),{
+      id:orderKey,product:currentProduct.name,productId:currentProduct.productId||currentProduct.id||0,
+      planName:currentProduct.planName||'',
+      planDays:currentProduct.planDays||'',
+      planType:currentProduct.planType||'',
+      amount:currentProduct.price,email,utr,
+      userId:currentUser.id,username:currentUser.username,mobile:currentUser.mobile||'',
+      payMethod:'upi',status:'pending',time:new Date().toLocaleString(),createdAt:Date.now()
+    });
+    await push(ref(db,'adminNotifications'),{type:'order',msg:`📦 Naya Order! ${currentUser.username} ne ${currentProduct.name} order kiya — ₹${currentProduct.price} (UPI)`,time:new Date().toLocaleString(),unread:true,createdAt:Date.now()});
+
+    document.getElementById('successIcon').textContent='✅';
+    document.getElementById('successTitle').textContent='ORDER PLACED!';
+    document.getElementById('successMsg').textContent='Admin payment verify karega aur key/file deliver karega.';
+    showCheckoutStep('success');
+    showToast('✓ Order placed!');
+  } catch(e){showToast('⚠ Error: '+e.message,'#ff3355');}
+  finally{document.getElementById('upiPayBtn').disabled=false;document.getElementById('upiPayBtn').textContent='⚡ CONFIRM KARO';}
+};
+
+// ===== DEPOSIT =====
+window.submitDeposit = async function() {
+  const amt=document.getElementById('depAmt').value;
+  const email=document.getElementById('depEmail').value.trim();
+  const utr=document.getElementById('depUTR').value.trim();
+  const method=document.getElementById('depMethod').value;
+  if(!amt||!email||!utr){showToast('⚠ Sabhi fields bharo!','#ffe500');return;}
+  try {
+    const depKey='dep_'+Date.now();
+    await set(ref(db,`deposits/${depKey}`),{
+      id:depKey,amount:parseInt(amt),email,utr,method,
+      userId:currentUser.id,username:currentUser.username,mobile:currentUser.mobile||'',
+      status:'pending',time:new Date().toLocaleString(),createdAt:Date.now()
+    });
+    await push(ref(db,'adminNotifications'),{type:'deposit',msg:`💰 Naya Deposit! ${currentUser.username} — ₹${amt} via ${method}`,time:new Date().toLocaleString(),unread:true,createdAt:Date.now()});
+    document.getElementById('depAmt').value='';document.getElementById('depUTR').value='';
+    showToast('✓ Deposit request submit ho gayi!');
+  } catch(e){showToast('⚠ Error: '+e.message,'#ff3355');}
+};
+
+// ===== SETTINGS =====
+async function loadSettings() {
+  try {
+    const snap=await get(ref(db,'settings'));
+    const s=snap.exists()?snap.val():{};
+    const upi=s.upi||'yourname@upi';
+    document.getElementById('depUpiId').textContent=upi;
+    document.getElementById('depQR').src=`https://api.qrserver.com/v1/create-qr-code/?size=144x144&data=upi://pay?pa=${encodeURIComponent(upi)}&pn=CmKeys`;
+    document.getElementById('bankName').textContent=s.bankName||'CmKeys';
+    document.getElementById('bankAcc').textContent=s.bankAcc||'XXXXXXXXXXXX';
+    document.getElementById('bankIFSC').textContent=s.bankIFSC||'XXXXXXXXXX';
+    document.getElementById('bankBank').textContent=s.bankBank||'Your Bank';
+    if(s.wa){document.getElementById('waLink').href=`https://wa.me/${s.wa.replace(/\D/g,'')}`;document.getElementById('waNum').textContent=s.wa;}
+    if(s.tg){document.getElementById('tgLink').href=`https://t.me/${s.tg.replace('@','')}`;document.getElementById('tgHandle').textContent=s.tg;}
+    if(s.email){document.getElementById('emLink').href=`mailto:${s.email}`;document.getElementById('supportEmail').textContent=s.email;}
+    // Support message + hours
+    const msgBox=document.getElementById('supportMsgBox');
+    if(s.supportMsg||s.supportHours){
+      msgBox.style.display='block';
+      if(s.supportMsg) document.getElementById('supportMsgText').textContent=s.supportMsg;
+      if(s.supportHours) document.getElementById('supportHoursText').textContent='⏰ '+s.supportHours;
+    }
+    // FAQ from Firebase
+    if(s.faqs){
+      const faqs=Array.isArray(s.faqs)?s.faqs:Object.values(s.faqs);
+      document.getElementById('faqList').innerHTML=faqs.map((f,i)=>`
+        <div class="faq-item">
+          <div class="faq-q" id="fq${i}" onclick="toggleFaq(${i})">${f.q}<span class="faq-arrow">▼</span></div>
+          <div class="faq-a" id="fa${i}">${f.a}</div>
+        </div>`).join('');
+    } else loadFAQ();
+  } catch(e){}
+}
+
+window.copyUPI = function(){
+  navigator.clipboard.writeText(document.getElementById('depUpiId').textContent).then(()=>showToast('✓ UPI ID copied!'));
+};
+
+// ===== INVITE =====
+async function loadInvite(){
+  const refCode=currentUser.refCode||'USER123';
+  document.getElementById('refLinkTxt').textContent=`${location.host}/?ref=${refCode}`;
+  document.getElementById('myRefCode').textContent=refCode;
+
+  // Settings se referBonus lo
+  let referBonus=50;
+  try{
+    const sSnap=await get(ref(db,'settings'));
+    if(sSnap.exists()&&sSnap.val().referBonus) referBonus=parseInt(sSnap.val().referBonus)||50;
+  }catch(e){}
+
+  document.getElementById('invPending').textContent='₹'+referBonus;
+  document.getElementById('invBonusAmt').textContent='₹'+referBonus;
+  document.getElementById('invSubtitle').textContent=`Refer friends, earn ₹${referBonus} per referral`;
+
+  // Referrals list Firebase se load karo
+  try{
+    const rSnap=await get(ref(db,`users/${currentUser.id}/referralsList`));
+    const list=rSnap.exists()?Object.values(rSnap.val()):[];
+    const earned=list.filter(r=>r.bonusPaid).length*referBonus;
+    document.getElementById('invTotal').textContent=list.length;
+    document.getElementById('invEarned').textContent='₹'+earned;
+
+    const listEl=document.getElementById('myReferralsList');
+    if(list.length===0){
+      listEl.innerHTML=`<div style="text-align:center;color:var(--muted);padding:2rem;font-size:0.8rem;">Abhi tak kisi ko refer nahi kiya — upar wala link share karo! 🚀</div>`;
+    } else {
+      listEl.innerHTML=list.sort((a,b)=>(b.joinedAt||0)-(a.joinedAt||0)).map(r=>`
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.05);background:rgba(255,255,255,0.01);">
+          <div>
+            <div style="font-weight:700;font-size:0.88rem;color:var(--text);">👤 ${r.username}</div>
+            <div style="font-size:0.7rem;color:var(--muted);margin-top:2px;">Joined: ${r.joinedAt||'—'}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-family:'Orbitron',monospace;font-size:0.78rem;font-weight:700;color:${r.bonusPaid?'var(--green)':'var(--yellow)'};">
+              ${r.bonusPaid?'✓ ₹'+referBonus+' PAID':'⏳ PENDING'}
+            </div>
+            <div style="font-size:0.65rem;color:var(--muted);margin-top:2px;">${r.bonusPaid?'Purchase ki':'Purchase nahi ki abhi'}</div>
+          </div>
+        </div>`).join('');
+    }
+  }catch(e){
+    document.getElementById('myReferralsList').innerHTML=`<div style="color:var(--muted);padding:1rem;font-size:0.8rem;">Load nahi ho paya</div>`;
+  }
+}
+window.copyRefLink=function(){navigator.clipboard.writeText(document.getElementById('refLinkTxt').textContent).then(()=>showToast('✓ Link copied!'));};
+window.shareWA=function(){window.open(`https://wa.me/?text=CmKeys Digital Store se kharido! ${document.getElementById('refLinkTxt').textContent}`,'_blank');};
+window.shareTG=function(){window.open(`https://t.me/share/url?url=${encodeURIComponent(document.getElementById('refLinkTxt').textContent)}`,'_blank');};
+
+// ===== FAQ =====
+function loadFAQ(){
+  document.getElementById('faqList').innerHTML=faqs.map((f,i)=>`
+    <div class="faq-item">
+      <div class="faq-q" id="fq${i}" onclick="toggleFaq(${i})">${f.q}<span class="faq-arrow">▼</span></div>
+      <div class="faq-a" id="fa${i}">${f.a}</div>
+    </div>`).join('');
+}
+window.toggleFaq=function(i){document.getElementById('fq'+i).classList.toggle('open');document.getElementById('fa'+i).classList.toggle('open');};
+
+// ===== TICKETS =====
+window.submitTicket = async function() {
+  const name=document.getElementById('ticketName').value.trim();
+  const email=document.getElementById('ticketEmail').value.trim();
+  const msg=document.getElementById('ticketMsg').value.trim();
+  if(!name||!email||!msg){showToast('⚠ Sabhi fields bharo!','#ffe500');return;}
+  try {
+    const tKey='tkt_'+Date.now();
+    await set(ref(db,`tickets/${tKey}`),{
+      id:tKey,name,email,type:document.getElementById('ticketType').value,msg,
+      userId:currentUser.id,username:currentUser.username,mobile:currentUser.mobile||'',
+      status:'open',time:new Date().toLocaleString(),createdAt:Date.now()
+    });
+    await push(ref(db,'adminNotifications'),{type:'ticket',msg:`💬 Naya Ticket! ${currentUser.username} — ${document.getElementById('ticketType').value}`,time:new Date().toLocaleString(),unread:true,createdAt:Date.now()});
+    document.getElementById('ticketMsg').value='';
+    showToast('✓ Ticket submit ho gayi!');
+    loadMyTickets();
+  } catch(e){showToast('⚠ Error: '+e.message,'#ff3355');}
+};
+
+async function loadMyTickets(){
+  if(!currentUser)return;
+  try{
+    const snap=await get(ref(db,'tickets'));
+    const all=snap.exists()?Object.values(snap.val()).filter(t=>t.userId===currentUser.id).sort((a,b)=>b.createdAt-a.createdAt):[];
+    const box=document.getElementById('myTicketsBox');
+    const list=document.getElementById('myTicketsList');
+    if(!all.length){box.style.display='none';return;}
+    box.style.display='block';
+    list.innerHTML=all.map(t=>`
+      <div style="background:var(--bg2);border:1px solid ${t.status==='open'?'rgba(0,245,255,0.2)':'rgba(255,255,255,0.06)'};padding:1rem 1.2rem;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <div>
+            <span style="font-weight:700;font-size:0.88rem;">${t.type||'General'}</span>
+            <span style="font-size:0.7rem;color:var(--muted);margin-left:8px;">${t.time||''}</span>
+          </div>
+          <span class="stock-${t.status==='open'?'ok':'low'}" style="font-size:0.62rem;">${t.status==='open'?'OPEN':'CLOSED'}</span>
+        </div>
+        <div style="color:var(--muted);font-size:0.82rem;margin-bottom:${t.adminReply?'8px':'0'};">${t.msg||''}</div>
+        ${t.adminReply?`<div style="background:rgba(0,255,136,0.04);border-left:3px solid var(--green);padding:8px 12px;margin-top:6px;">
+          <div style="font-family:'Orbitron',monospace;font-size:0.55rem;letter-spacing:1px;color:var(--green);margin-bottom:3px;">SUPPORT REPLY:</div>
+          <div style="font-size:0.83rem;color:var(--text);">${t.adminReply}</div>
+        </div>`:''}
+      </div>`).join('');
+  }catch(e){}
+}
+
+// ===== PROFILE =====
+window.loadProfile = async function() {
+  if(!currentUser)return;
+  try {
+    const snap=await get(ref(db,`users/${currentUser.id}`));
+    if(snap.exists()){currentUser={...snap.val()};sessionStorage.setItem('nk_session',JSON.stringify(currentUser));}
+  } catch(e){}
+
+  document.getElementById('profileAvatar').textContent=currentUser.username[0].toUpperCase();
+  document.getElementById('profileName').textContent=currentUser.username.toUpperCase();
+  document.getElementById('profileEmail').textContent=currentUser.email;
+  document.getElementById('profileMobile').textContent=currentUser.mobile||'N/A';
+  document.getElementById('profileBalance').textContent='₹'+(currentUser.balance||0);
+  document.getElementById('profileReferrals').textContent=currentUser.referrals||0;
+  document.getElementById('balanceAmt').textContent=currentUser.balance||0;
+
+  // Load orders
+  try {
+    const oSnap=await get(ref(db,'orders'));
+    const allOrders=oSnap.exists()?Object.values(oSnap.val()).filter(o=>{
+      if(!o)return false;
+      if(currentUser.id&&o.userId===currentUser.id)return true;
+      if(currentUser.email&&o.email&&o.email.toLowerCase()===currentUser.email.toLowerCase())return true;
+      if(currentUser.username&&o.username&&o.username.toLowerCase()===currentUser.username.toLowerCase())return true;
+      return false;
+    }).sort((a,b)=>b.createdAt-a.createdAt):[];
+    document.getElementById('profileOrders').textContent=allOrders.length;
+
+    // Delivered Keys
+    const delivered=allOrders.filter(o=>o.deliveryContent);
+    const keysBox=document.getElementById('deliveredKeysBox');
+    if(delivered.length>0){
+      keysBox.style.display='block';
+      // Keys ko global map mein store karo — onclick mein sirf index pass karo
+      window._deliveredKeys = {};
+      document.getElementById('deliveredKeysList').innerHTML=delivered.map((o,i)=>{
+        window._deliveredKeys[i] = o.deliveryContent;
+        return `<div style="padding:1.2rem 1.4rem;border-bottom:1px solid rgba(255,229,0,0.08);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
+            <div><div style="font-weight:700;font-size:0.9rem;">${o.product}</div><div style="font-size:0.72rem;color:var(--muted);">${o.deliveredAt||o.time}</div></div>
+            <span style="font-family:'Orbitron',monospace;font-size:0.56rem;padding:3px 8px;background:rgba(0,255,136,0.08);border:1px solid var(--green);color:var(--green);">DELIVERED</span>
+          </div>
+          <div style="background:rgba(255,229,0,0.04);border:1px solid rgba(255,229,0,0.2);padding:12px;font-family:'Orbitron',monospace;font-size:0.82rem;color:var(--yellow);word-break:break-all;line-height:1.6;">${o.deliveryContent}</div>
+          <button onclick="copyDeliveredKey(${i})" style="margin-top:0.6rem;background:transparent;border:1px solid rgba(255,229,0,0.3);color:var(--yellow);padding:6px 16px;font-family:'Orbitron',monospace;font-size:0.62rem;letter-spacing:2px;cursor:pointer;width:100%;">📋 COPY KEY</button>
+        </div>`;
+      }).join('');
+    } else keysBox.style.display='none';
+
+    // Order list
+    document.getElementById('myOrdersList').innerHTML=allOrders.length?allOrders.map(o=>`
+      <div class="order-item">
+        <div class="order-left"><div class="order-prod">${o.product}</div><div class="order-time">${o.time} · ${o.payMethod==='wallet'?'💰 Wallet':'📱 UPI'}</div></div>
+        <div class="order-right"><div class="order-amt">₹${o.amount}</div><span class="order-status os-${o.status}">${o.status.toUpperCase()}</span>${o.deliveryContent?'<div style="font-size:0.65rem;color:var(--green);margin-top:2px;">✓ Delivered</div>':''}</div>
+      </div>`).join(''):'<div style="padding:2rem;text-align:center;color:var(--muted)">Abhi koi order nahi</div>';
+  } catch(e){}
+
+    // Notifications
+  try {
+    const nSnap=await get(ref(db,`users/${currentUser.id}/notifications`));
+    const notifs=nSnap.exists()?Object.values(nSnap.val()).sort((a,b)=>b.time-a.time):[];
+    const notifBox=document.getElementById('notifBox');
+    if(notifs.length>0){
+      notifBox.style.display='block';
+      document.getElementById('userNotifList').innerHTML=notifs.map(n=>`
+        <div style="padding:1rem 1.4rem;border-bottom:1px solid rgba(0,245,255,0.05);border-left:3px solid ${n.unread?(n.type==='key_delivered'?'var(--yellow)':n.type==='deposit_approved'?'var(--green)':'var(--cyan)'):'transparent'};">
+          <div style="font-weight:700;font-size:0.88rem;margin-bottom:3px;${n.unread?'color:var(--text)':'color:var(--muted)'}">${n.title}</div>
+          <div style="color:var(--muted);font-size:0.78rem;">${n.msg}</div>
+          <div style="font-size:0.68rem;color:var(--muted);margin-top:4px;">${n.timeStr||''}</div>
+        </div>`).join('');
+      // Mark ALL as read → dot hat jaayega
+      const nKeys=nSnap.exists()?Object.entries(nSnap.val()):[];
+      const updates={};
+      nKeys.forEach(([k,v])=>{if(v.unread)updates[`users/${currentUser.id}/notifications/${k}/unread`]=false;});
+      if(Object.keys(updates).length) update(ref(db),updates);
+    }else notifBox.style.display='none';
+  } catch(e){}
+};
+
+// ===== COPY DELIVERED KEY =====
+window.copyDeliveredKey = function(idx) {
+  const key = window._deliveredKeys && window._deliveredKeys[idx];
+  if(!key){ showToast('⚠ Key nahi mili!','#ff3355'); return; }
+  if(navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(key).then(()=>showToast('✓ Key copy ho gayi!')).catch(()=>{
+      // Fallback
+      const el = document.createElement('textarea');
+      el.value = key; document.body.appendChild(el);
+      el.select(); document.execCommand('copy');
+      document.body.removeChild(el);
+      showToast('✓ Key copy ho gayi!');
+    });
+  } else {
+    // Old browser fallback
+    const el = document.createElement('textarea');
+    el.value = key; document.body.appendChild(el);
+    el.select(); document.execCommand('copy');
+    document.body.removeChild(el);
+    showToast('✓ Key copy ho gayi!');
+  }
+};
+
+window.clearUserNotifs = async function(){
+  try{await set(ref(db,`users/${currentUser.id}/notifications`),null);loadProfile();}catch(e){}
+};
+
+// ===== BELL CLICK — SEEN HO JAAYE, DOT HATO =====
+window.bellClick = async function() {
+  goSection('profile');
+  setTimeout(loadProfile, 100);
+  // Mark all as read immediately so dot hato
+  try {
+    const nSnap = await get(ref(db,`users/${currentUser.id}/notifications`));
+    if(!nSnap.exists()) return;
+    const updates = {};
+    Object.entries(nSnap.val()).forEach(([k,v])=>{if(v.unread) updates[`users/${currentUser.id}/notifications/${k}/unread`]=false;});
+    if(Object.keys(updates).length) {
+      await update(ref(db), updates);
+      // Dot turant hato
+      const dot = document.getElementById('userNotifDot');
+      dot.textContent = ''; dot.classList.remove('on');
+    }
+  } catch(e) {}
+};
+
+// ===== SECTION NAV =====
+window.goSection = function(name) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.bnav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+name).classList.add('active');
+  const bn=document.getElementById('bnav-'+name);
+  if(bn) bn.classList.add('active');
+  document.getElementById('userDropdown').classList.remove('open');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(name==='profile') loadProfile();
+  if(name==='support'){loadMyTickets();}
+  if(name==='mykeys'){loadMyKeys();}
+};
+
+window.toggleDropdown=function(){document.getElementById('userDropdown').classList.toggle('open');};
+document.addEventListener('click',e=>{if(!e.target.closest('.user-chip'))document.getElementById('userDropdown').classList.remove('open');});
+
+// ===== MODAL =====
+window.closeModal=function(id){document.getElementById(id).classList.remove('open');};
+window.openTerms=function(){document.getElementById('termsModal').classList.add('open');};
+document.querySelectorAll('.modal-overlay').forEach(o=>{o.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});});
+
+// ===== TOAST =====
+window.showToast=function(msg,color='var(--green)'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.borderColor=color;
+  t.style.color=color;
+  t.style.boxShadow='0 0 18px '+color.replace(')',',0.25)').replace('var(','rgba(');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3500);
+};
+
+// ===== USER PUSH NOTIFICATIONS =====
+async function setupUserPushNotifs() {
+  // WebView mein skip
+}
+
+function showPushNotif(title, body, tag) {
+  if('Notification' in window && Notification.permission === 'granted') {
+    try {
+      const n = new Notification(title, {
+        body,
+        icon: '/icon-192.png',
+        tag: tag || 'cmkeys-user',
+        renotify: true,
+        requireInteraction: true
+      });
+      n.onclick = () => { window.focus(); n.close(); };
+      setTimeout(() => n.close(), 8000);
+    } catch(e) {}
+  }
+}
+
+// ===== INIT — YAHI MAIN CALL HAI =====
+// Timeout safety: 8 sec mein nahi khula to login screen dikhao
+const initTimeout = setTimeout(()=>{
+  document.getElementById('loadingScreen').classList.add('hidden');
+  document.getElementById('authScreen').classList.remove('hidden');
+}, 3000);
+
+init().then(()=>clearTimeout(initTimeout)).catch(()=>{
+  clearTimeout(initTimeout);
+  document.getElementById('loadingScreen').classList.add('hidden');
+  document.getElementById('authScreen').classList.remove('hidden');
+});
+
+// ===== BROADCAST =====
+function startBroadcastListener() {
+  if (!currentUser) return;
+  onValue(ref(db, 'broadcast'), function(snap) {
+    if (!snap || !snap.exists()) return;
+    var msgs = Object.values(snap.val()).filter(function(b){ return b && b.active && b.createdAt; });
+    if (!msgs.length) return;
+    msgs.sort(function(a,b){ return b.createdAt - a.createdAt; });
+    var latest = msgs[0];
+    var lastSeen = parseInt(localStorage.getItem('bc_lastSeen') || '0');
+    if (latest.createdAt > lastSeen) showBroadcastPopup(latest);
+  });
+}
+
+function showBroadcastPopup(bc) {
+  var cols  = { info:'var(--cyan)', success:'var(--green)', warning:'var(--yellow)', error:'var(--red)' };
+  var icons = { info:'📢', success:'✅', warning:'⚠️', error:'🚨' };
+  var col  = cols[bc.type]  || 'var(--cyan)';
+  var icon = icons[bc.type] || '📢';
+  document.getElementById('bcPopupBox').style.borderColor       = col;
+  document.getElementById('bcPopupIcon').textContent            = icon;
+  document.getElementById('bcPopupTitle').textContent           = bc.title || 'ANNOUNCEMENT';
+  document.getElementById('bcPopupTitle').style.color           = col;
+  document.getElementById('bcPopupMsg').textContent             = bc.msg   || '';
+  document.getElementById('bcPopupTime').textContent            = bc.time  || '';
+  document.getElementById('broadcastPopup').setAttribute('data-ts', bc.createdAt || Date.now());
+
+  // Link button — sirf tab dikhe jab link ho
+  var lw = document.getElementById('bcPopupLinkWrap');
+  var ll = document.getElementById('bcPopupLink');
+  if (bc.link && bc.link.trim()) {
+    lw.style.display = 'block';
+    ll.href = bc.link.trim();
+  } else {
+    lw.style.display = 'none';
+  }
+  document.getElementById('broadcastPopup').style.display = 'flex';
+}
+
+window.closeBroadcastPopup = function() {
+  var popup = document.getElementById('broadcastPopup');
+  var ts = parseInt(popup.getAttribute('data-ts') || '0');
+  if (ts) localStorage.setItem('bc_lastSeen', String(ts));
+  popup.style.display = 'none';
+};
+
+</script>
+
+<!-- BROADCAST POPUP -->
+<div id="broadcastPopup" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,0.85);align-items:center;justify-content:center;padding:1.5rem;">
+  <div id="bcPopupBox" style="background:var(--bg2);border:2px solid var(--cyan);width:100%;max-width:400px;overflow:hidden;animation:fadeUp 0.3s ease;">
+    <div id="bcPopupTop" style="padding:1rem 1.2rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(0,245,255,0.1);">
+      <div style="display:flex;align-items:center;gap:0.6rem;">
+        <span id="bcPopupIcon" style="font-size:1.3rem;">📢</span>
+        <span id="bcPopupTitle" style="font-family:'Orbitron',monospace;font-size:0.78rem;letter-spacing:2px;color:var(--cyan);">ANNOUNCEMENT</span>
+      </div>
+      <button onclick="closeBroadcastPopup()" style="background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;line-height:1;">×</button>
+    </div>
+    <div style="padding:1.2rem;">
+      <div id="bcPopupMsg" style="font-size:0.88rem;line-height:1.7;margin-bottom:1rem;color:var(--text);"></div>
+      <div id="bcPopupTime" style="font-size:0.68rem;color:var(--muted);margin-bottom:1rem;"></div>
+      <div id="bcPopupLinkWrap" style="display:none;margin-bottom:0.8rem;">
+        <a id="bcPopupLink" href="#" target="_blank" style="display:block;text-decoration:none;">
+          <button style="width:100%;background:rgba(0,245,255,0.1);border:1px solid var(--cyan);color:var(--cyan);padding:11px;font-family:'Orbitron',monospace;font-size:0.72rem;font-weight:700;letter-spacing:2px;cursor:pointer;">🔗 DOWNLOAD / UPDATE LINK</button>
+        </a>
+      </div>
+      <button onclick="closeBroadcastPopup()" style="width:100%;background:linear-gradient(135deg,var(--cyan),rgba(0,245,255,0.65));border:none;color:#000;padding:12px;font-family:'Orbitron',monospace;font-size:0.75rem;font-weight:700;letter-spacing:3px;cursor:pointer;">✓ SAMAJH GAYA</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
